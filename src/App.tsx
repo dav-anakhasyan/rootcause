@@ -8,6 +8,7 @@ import { Quiz, type Answer } from './views/Quiz'
 import { Report } from './views/Report'
 import { HowItWorks } from './views/HowItWorks'
 import { Notes } from './views/Notes'
+import { Poster } from './views/Poster'
 import './App.css'
 
 type View =
@@ -29,6 +30,11 @@ function viewFromHash(): View {
 }
 
 export default function App() {
+  if (location.hash === '#poster') return <Poster course={course} />
+  return <MainApp />
+}
+
+function MainApp() {
   const [view, setView] = useState<View>(viewFromHash)
 
   useEffect(() => {

@@ -6,6 +6,8 @@ RootCause is a 5-minute adaptive diagnostic. It asks about ten questions, each c
 
 Built for **Ryze Hacks 2026 · AI in Education**.
 
+![RootCause: the diagnosis circles Determinants on the prerequisite map](media/thumbnail.png)
+
 ## Why
 
 Most quiz apps report "the topic with the most wrong answers". That is a symptom. If you never learned determinants, you will also fail inverses, eigenvalues and diagonalization, and "most wrong" will usually point at one of those. RootCause models *why* answers are wrong.
