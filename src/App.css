@@ -973,6 +973,8 @@ main {
 }
 
 /* Print: the diagnosis as a one-to-two page handout for a student or tutor */
+@page { margin: 12mm; }
+
 @media print {
   .topbar,
   .footer,
@@ -992,6 +994,15 @@ main {
   .report-graph {
     break-inside: avoid;
     background: none;
+    border: none;
+    padding: 0;
+  }
+  .report-graph .cg-svg {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 150mm;
+    margin: 0 auto;
   }
   .path-list li {
     break-inside: avoid;
@@ -999,5 +1010,11 @@ main {
   * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+}
+
+@media print and (orientation: landscape) {
+  .report-graph .cg-svg {
+    max-height: 115mm;
   }
 }
