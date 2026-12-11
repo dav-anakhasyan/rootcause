@@ -15,7 +15,7 @@ import './App.css'
 
 type View =
   | { name: 'landing' }
-  | { name: 'quiz'; key: number; course: Course; demo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number } }
+  | { name: 'quiz'; key: number; course: Course; demo?: boolean; fromDemo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number } }
   | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
@@ -159,7 +159,7 @@ function MainApp() {
             demo={view.demo ? DEMO : undefined}
             recheck={view.recheck}
             onFinish={(model, answers) =>
-              finish(model, answers, view.demo, view.recheck && { concept: view.recheck.concept, before: view.recheck.before })
+              finish(model, answers, view.demo || view.fromDemo, view.recheck && { concept: view.recheck.concept, before: view.recheck.before })
             }
           />
         )}
@@ -173,7 +173,7 @@ function MainApp() {
             onRestart={() => start(view.model.course)}
             onRecheck={(concept, before) => {
               if (location.hash) history.pushState(null, '', location.pathname)
-              setView({ name: 'quiz', key: Date.now(), course: view.model.course, recheck: { concept, prior: view.history, before } })
+              setView({ name: 'quiz', key: Date.now(), course: view.model.course, fromDemo: view.demo, recheck: { concept, prior: view.history, before } })
             }}
           />
         )}
