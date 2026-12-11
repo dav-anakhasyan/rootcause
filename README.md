@@ -8,6 +8,10 @@ Built for **Ryze Hacks 2026 · AI in Education**.
 
 ![RootCause: the diagnosis circles Determinants on the prerequisite map](media/thumbnail.png)
 
+![A simulated student who never learned determinants takes the diagnostic](media/demo.gif)
+
+*Demo mode: a simulated student who never learned determinants answers on their own; RootCause finds the cause in 12 questions.*
+
 ## Why
 
 Most quiz apps report "the topic with the most wrong answers". That is a symptom. If you never learned determinants, you will also fail inverses, eigenvalues and diagonalization, and "most wrong" will usually point at one of those. RootCause models *why* answers are wrong.
@@ -40,6 +44,12 @@ Stress test (students noisier than the model assumes): 57 % vs 30 % after 10 que
 Reproduce: `npm run evaluate` (deterministic seed).
 
 **Limitations.** Simulated, not real, students; slip/guess/prerequisite parameters are set by hand (they could be fitted with EM from response logs); exact inference is limited to ~16 concepts.
+
+## Screens
+
+| Adaptive quiz | Diagnosis | Class view |
+|---|---|---|
+| ![Quiz with the live prerequisite map](media/2-quiz.png) | ![Diagnosis with the root cause circled](media/3-diagnosis.png) | ![Class view: which concept to re-teach](media/7-class-view.png) |
 
 ## Run locally
 
