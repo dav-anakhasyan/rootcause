@@ -10,6 +10,7 @@ import { HowItWorks } from './views/HowItWorks'
 import { Notes } from './views/Notes'
 import { Poster } from './views/Poster'
 import { ClassView } from './views/ClassView'
+import { LogoMark } from './components/LogoMark'
 import './App.css'
 
 type View =
@@ -80,7 +81,7 @@ function MainApp() {
     <div className="shell">
       <header className="topbar">
         <button className="wordmark" onClick={home} aria-label="RootCause home">
-          <Logo />
+          <LogoMark />
           <span>RootCause</span>
         </button>
         <nav className="topnav" aria-label="Main">
@@ -127,22 +128,3 @@ function MainApp() {
   )
 }
 
-function Logo() {
-  // A small prerequisite graph; the circled node at the bottom is the root cause.
-  return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <path
-        d="M7.6 13.1 L4.5 10 M14.4 13.1 L17.5 10 M4.5 10 L11 3.5 M17.5 10 L11 3.5"
-        stroke="var(--ink)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx="11" cy="3.5" r="2.2" fill="var(--ink)" />
-      <circle cx="4.5" cy="10" r="2.2" fill="var(--ink)" />
-      <circle cx="17.5" cy="10" r="2.2" fill="var(--ink)" />
-      <circle cx="11" cy="16.5" r="2.5" fill="var(--pen)" />
-      <circle cx="11" cy="16.5" r="4" fill="none" stroke="var(--pen)" strokeWidth="1.1" />
-    </svg>
-  )
-}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
+import { LogoMark } from '../components/LogoMark'
 import { DiagnosticModel } from '../engine/model'
 import { stopReason } from '../engine/diagnosis'
 import type { Course } from '../engine/types'
@@ -26,20 +27,7 @@ export function Poster({ course }: { course: Course }) {
     <div className="poster">
       <div className="poster-copy">
         <p className="poster-mark">
-          <svg width="34" height="34" viewBox="0 0 22 22" aria-hidden="true">
-            <path
-              d="M7.6 13.1 L4.5 10 M14.4 13.1 L17.5 10 M4.5 10 L11 3.5 M17.5 10 L11 3.5"
-              stroke="var(--ink)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <circle cx="11" cy="3.5" r="2.2" fill="var(--ink)" />
-            <circle cx="4.5" cy="10" r="2.2" fill="var(--ink)" />
-            <circle cx="17.5" cy="10" r="2.2" fill="var(--ink)" />
-            <circle cx="11" cy="16.5" r="2.5" fill="var(--pen)" />
-            <circle cx="11" cy="16.5" r="4" fill="none" stroke="var(--pen)" strokeWidth="1.1" />
-          </svg>
+          <LogoMark size={34} />
           RootCause
         </p>
         <h1>
