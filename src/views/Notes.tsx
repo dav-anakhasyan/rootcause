@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
 import type { Course } from '../engine/types'
 import { SAMPLE_NOTES } from '../courses/sampleNotes'
+import { ACCEPT, formatSize, readNotesFile, type Attachment } from '../lib/readNotesFile'
 
 const MIN = 200
 const MAX = 40_000
@@ -13,6 +14,11 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
   const [notes, setNotes] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
   const abort = useRef<AbortController | null>(null)
+  const [attachment, setAttachment] = useState<Attachment | null>(null)
+  const [fileNote, setFileNote] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => abort.current?.abort(), [])
 
@@ -33,7 +39,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
       const res = await fetch('/api/generate-course', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ notes, file: attachment ? { mimeType: attachment.mimeType, data: attachment.data } : undefined }),
         signal: abort.current.signal,
       })
       const data = await res.json().catch(() => ({ error: 'The server sent an unreadable answer.' }))
@@ -42,6 +48,22 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
       setState({ kind: 'error', message: (e as Error).message })
+    }
+  }
+
+  const handleFile = async (file: File) => {
+    setFileError(null)
+    setFileNote(null)
+    try {
+      const r = await readNotesFile(file)
+      if (r.kind === 'text') {
+        setNotes((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${r.text}` : r.text))
+        setFileNote(r.label)
+      } else {
+        setAttachment(r.attachment)
+      }
+    } catch (e) {
+      setFileError((e as Error).message)
     }
   }
 
@@ -85,31 +107,84 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
   }
 
   const loading = state.kind === 'loading'
+  const canBuild = !loading && !tooLong && (attachment !== null || !tooShort)
   return (
     <div className="notes">
       <header className="notes-head">
         <h1 className="display">Diagnose any subject from your own notes.</h1>
         <p className="lede">
-          Paste a chapter, lecture notes or a study guide. Gemini maps the concepts and how they depend on each other,
-          writes questions for each one, and RootCause runs the same Bayesian diagnosis on your material.
+          Paste your notes or upload a file: a PDF, lecture slides (PowerPoint), a Word document, or a photo of handwritten
+          notes. Gemini maps the concepts and how they depend on each other, writes questions for each one, and RootCause
+          runs the same Bayesian diagnosis on your material.
         </p>
       </header>
 
-      <div className="notes-form">
+      <div
+        className={`notes-form${dragging ? ' is-dragging' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setDragging(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          const f = e.dataTransfer.files[0]
+          if (f && !loading) void handleFile(f)
+        }}
+      >
         <div className="notes-label-row">
           <label htmlFor="notes-input" className="notes-label">
             Your notes
           </label>
-          <button className="btn-text" onClick={() => setNotes(SAMPLE_NOTES)} disabled={loading}>
-            Use sample notes (probability)
-          </button>
+          <div className="notes-tools">
+            <button className="btn btn-quiet btn-sm" onClick={() => fileInput.current?.click()} disabled={loading}>
+              Upload a file
+            </button>
+            <button className="btn-text" onClick={() => setNotes(SAMPLE_NOTES)} disabled={loading}>
+              Use sample notes (probability)
+            </button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={ACCEPT}
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) void handleFile(f)
+            }}
+          />
         </div>
+        {attachment && (
+          <div className="notes-file">
+            <span className="notes-file-name">{attachment.name}</span>
+            <span className="notes-file-size mono">{formatSize(attachment.size)}</span>
+            <span className="notes-file-hint">Gemini will read this file. Notes below are optional.</span>
+            <button className="btn-text" onClick={() => setAttachment(null)} disabled={loading}>
+              Remove
+            </button>
+          </div>
+        )}
+        {fileNote && (
+          <p className="notes-file-note" role="status">
+            {fileNote}. Check the text below and trim what you don't need.
+          </p>
+        )}
+        {fileError && (
+          <p className="notes-error" role="alert">
+            {fileError}
+          </p>
+        )}
         <textarea
           id="notes-input"
           className="notes-input"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Paste at least a few paragraphs. Formulas can be plain text or LaTeX."
+          placeholder="Paste at least a few paragraphs, or drop a file here: PDF, .docx, .pptx, text, or a photo of your notes."
           disabled={loading}
           rows={14}
           aria-describedby="notes-help"
@@ -117,10 +192,10 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
         <div className="notes-foot">
           <p id="notes-help" className={`notes-count mono${tooLong ? ' is-error' : ''}`}>
             {len.toLocaleString('en')} / {MAX.toLocaleString('en')} characters
-            {tooShort && len > 0 && ' · a bit more, please'}
-            {tooLong && ' · paste one chapter at a time'}
+            {tooShort && len > 0 && !attachment && ' · a bit more, please'}
+            {tooLong && ' · trim it to one chapter'}
           </p>
-          <button className="btn btn-primary btn-lg" onClick={build} disabled={loading || tooShort || tooLong}>
+          <button className="btn btn-primary btn-lg" onClick={build} disabled={!canBuild}>
             {loading ? 'Building your map…' : 'Build my diagnostic'}
           </button>
         </div>
@@ -141,7 +216,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
           </p>
         )}
         <p className="notes-privacy">
-          Your notes are sent to Google's Gemini API to build the map and are not stored by RootCause. On Gemini's free tier, Google may use submitted text to improve its products, so don't paste anything private.
+          Your notes and files are sent to Google's Gemini API to build the map and are not stored by RootCause. On Gemini's free tier, Google may use what you submit to improve its products, so don't upload anything private.
         </p>
       </div>
     </div>

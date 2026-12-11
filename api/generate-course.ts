@@ -1,17 +1,18 @@
 import { ApiError, GoogleGenAI } from '@google/genai'
-import { generateCourse, NotesError } from '../server/generateCourse.js'
+import { ALLOWED_FILE_TYPES, generateCourse, MAX_FILE_BYTES, NotesError, type NotesFile } from '../server/generateCourse.js'
 import { createRateLimiter } from '../server/rateLimit.js'
 
 export const config = { maxDuration: 300 }
 
-const MAX_BODY_BYTES = 200_000
+const MAX_BODY_BYTES = 4_200_000
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 const limit = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 })
 
-/** POST { notes: string } -> Course JSON */
+/** POST { notes: string, file?: { mimeType, data (base64) } } -> Course JSON */
 export async function POST(request: Request): Promise<Response> {
   const declared = request.headers.get('content-length')
   if (declared && Number(declared) > MAX_BODY_BYTES)
-    return Response.json({ error: 'These notes are too long. Paste one chapter at a time.' }, { status: 413 })
+    return Response.json({ error: 'This upload is too large. PDFs and photos can be up to 3 MB.' }, { status: 413 })
 
   const origin = request.headers.get('origin')
   if (origin) {
@@ -34,19 +35,38 @@ export async function POST(request: Request): Promise<Response> {
       { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSec) } },
     )
 
-  let notes: unknown
+  let body: { notes?: unknown; file?: unknown } | null
   try {
-    notes = (await request.json())?.notes
+    body = await request.json()
   } catch {
     return Response.json({ error: 'Expected JSON body { notes }' }, { status: 400 })
   }
+  const notes = body?.notes ?? ''
   if (typeof notes !== 'string') return Response.json({ error: 'Missing "notes"' }, { status: 400 })
+
+  const unsupported = 'Unsupported file. Upload a PDF or a photo (PNG, JPEG, WebP).'
+  const rawFile = body?.file as { mimeType?: unknown; data?: unknown } | undefined | null
+  let file: NotesFile | undefined
+  if (rawFile !== undefined && rawFile !== null) {
+    const { mimeType, data } = rawFile
+    if (
+      typeof mimeType !== 'string' ||
+      !ALLOWED_FILE_TYPES.includes(mimeType) ||
+      typeof data !== 'string' ||
+      !BASE64.test(data)
+    )
+      return Response.json({ error: unsupported }, { status: 400 })
+    if (Math.floor((data.length * 3) / 4) > MAX_FILE_BYTES)
+      return Response.json({ error: 'This upload is too large. PDFs and photos can be up to 3 MB.' }, { status: 413 })
+    file = { mimeType, data }
+  }
+
   // Only an explicit app key is used.
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
 
   try {
-    return Response.json(await generateCourse(notes, new GoogleGenAI({ apiKey })))
+    return Response.json(await generateCourse(notes, new GoogleGenAI({ apiKey }), file))
   } catch (err) {
     if (err instanceof NotesError) return Response.json({ error: err.message }, { status: 422 })
     if (err instanceof ApiError && err.status === 429)

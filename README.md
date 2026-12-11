@@ -26,7 +26,7 @@ Most quiz apps report "the topic with the most wrong answers". That is a symptom
 | **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
 | **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
 | **Class view** | Every student's root cause on one page, so a teacher sees which lecture to repeat. The demo class is 28 simulated students with one weak lecture planted; the page reports how often the diagnosis matched each student's true gap. |
-| **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. |
+| **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. Notes can also be uploaded as a PDF, Word (.docx), PowerPoint (.pptx), text file or a photo; Word, PowerPoint and text are read in the browser, while PDFs and photos are read by Gemini (up to 3 MB). |
 
 Full derivation with formulas: the **How it works** page in the app.
 

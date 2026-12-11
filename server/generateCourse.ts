@@ -2,13 +2,16 @@
  * Server-side only: turns a student's notes into a draft course with Gemini.
  * Used by the Vercel function (api/generate-course.ts) and by the Vite dev server.
  */
-import { GoogleGenAI } from '@google/genai'
+import { createPartFromBase64, createPartFromText, GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import { normalizeCourse } from '../src/engine/normalizeCourse.js'
 import type { Course } from '../src/engine/types.js'
 
 export const MAX_NOTES_CHARS = 40_000
 export const MIN_NOTES_CHARS = 200
+export const ALLOWED_FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp']
+export const MAX_FILE_BYTES = 3_000_000
+export type NotesFile = { mimeType: string; data: string }
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
 
@@ -40,6 +43,7 @@ const responseJsonSchema = z.toJSONSchema(DraftSchema) as Record<string, unknown
 delete responseJsonSchema.$schema
 
 const SYSTEM = `You build diagnostic material for RootCause, a tool that finds the concept behind a student's mistakes.
+The notes may arrive as text, as an attached document (a PDF, possibly exported slides) or as a photo of handwritten notes; read all of it, including formulas and diagrams.
 From the student's notes, produce:
 
 1. A prerequisite map of 6–12 concepts that the notes actually teach. Order them foundations first. For each concept list only its DIRECT prerequisites (concepts you really need to understand first), and only ones that appear earlier in the list. Avoid long chains of trivial steps and avoid isolated concepts; a good map has 2–3 foundations and branches.
@@ -50,17 +54,24 @@ Write mathematics as LaTeX between single dollar signs, e.g. $\\det(A) = ad - bc
 
 export class NotesError extends Error {}
 
-export async function generateCourse(notes: string, ai: GoogleGenAI): Promise<Course> {
+export async function generateCourse(notes: string, ai: GoogleGenAI, file?: NotesFile): Promise<Course> {
   const text = notes.trim()
-  if (text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
+  if (!file && text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
   if (text.length > MAX_NOTES_CHARS)
     throw new NotesError(
       `These notes are ${text.length.toLocaleString('en')} characters; the limit is ${MAX_NOTES_CHARS.toLocaleString('en')}. Paste one chapter or topic at a time.`,
     )
 
+  const contents = file
+    ? [
+        createPartFromBase64(file.data, file.mimeType),
+        createPartFromText(text ? `Extra notes from the student:\n<notes>\n${text}\n</notes>` : 'The notes are in the attached file.'),
+      ]
+    : `<notes>\n${text}\n</notes>`
+
   const response = await ai.models.generateContent({
     model: MODEL,
-    contents: `<notes>\n${text}\n</notes>`,
+    contents,
     config: {
       systemInstruction: SYSTEM,
       responseMimeType: 'application/json',

@@ -1104,3 +1104,41 @@ main {
     max-height: 95mm;
   }
 }
+
+/* Notes: file upload */
+.notes-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.notes-form.is-dragging .notes-input {
+  border-color: var(--pen);
+  background: var(--pen-soft);
+}
+.notes-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+}
+.notes-file-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.notes-file-size,
+.notes-file-hint {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.notes-file .btn-text {
+  margin-left: auto;
+}
+.notes-file-note {
+  font-size: 0.875rem;
+  color: var(--known);
+}
