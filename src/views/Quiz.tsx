@@ -136,7 +136,7 @@ export function Quiz({ course, onFinish, demo }: Props) {
           <MathText text={q.prompt} />
         </h1>
 
-        <ol className="options" aria-label="Answer options" key={q.id}>
+        <ol className="options" aria-label="Answer options" key={`${q.id}-options`}>
           {q.options.map((opt, i) => {
             let state = ''
             if (answered) {

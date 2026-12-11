@@ -45,7 +45,7 @@ Write mathematics as LaTeX between single dollar signs, e.g. $\\det(A) = ad - bc
 
 export class NotesError extends Error {}
 
-export async function generateCourse(notes: string, client = new Anthropic()): Promise<Course> {
+export async function generateCourse(notes: string, client: Anthropic): Promise<Course> {
   const text = notes.trim()
   if (text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
   if (text.length > MAX_NOTES_CHARS)

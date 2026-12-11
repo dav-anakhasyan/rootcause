@@ -20,7 +20,14 @@ function exampleDiagnosis(course: Course) {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-export function Landing({ course, onStart, onDemo }: { course: Course; onStart: () => void; onDemo: () => void }) {
+interface Props {
+  course: Course
+  courses: Course[]
+  onStart: (course?: Course) => void
+  onDemo: () => void
+}
+
+export function Landing({ course, courses, onStart, onDemo }: Props) {
   const ex = useMemo(() => exampleDiagnosis(course), [course])
   const acc = evaluation.scenarios.matched.accuracy
   const at10 = { ours: acc['bayes-adaptive'][9], base: acc['most-missed'][9] }
@@ -38,7 +45,7 @@ export function Landing({ course, onStart, onDemo }: { course: Course; onStart: 
             tells you what to study first.
           </p>
           <div className="hero-actions">
-            <button className="btn btn-primary btn-lg" onClick={onStart}>
+            <button className="btn btn-primary btn-lg" onClick={() => onStart()}>
               Start the linear algebra diagnostic
             </button>
             <button className="btn btn-quiet btn-lg" onClick={onDemo}>
@@ -66,6 +73,36 @@ export function Landing({ course, onStart, onDemo }: { course: Course; onStart: 
           got wrong, the way most quiz apps report results, managed <strong>{pct(at10.base)}</strong>.{' '}
           <a href="#how">See the experiment</a>
         </p>
+      </section>
+
+      <section className="subjects" aria-labelledby="subjects-h">
+        <h2 id="subjects-h" className="section-title">
+          Pick a subject
+        </h2>
+        <ul className="subject-list">
+          {courses.map((c) => (
+            <li key={c.id}>
+              <div>
+                <h3>{c.title}</h3>
+                <p>
+                  {c.subtitle} · {c.concepts.slice(0, 4).map((x) => x.name).join(', ')}…
+                </p>
+              </div>
+              <button className="btn btn-quiet" onClick={() => onStart(c)}>
+                Start
+              </button>
+            </li>
+          ))}
+          <li>
+            <div>
+              <h3>Anything else</h3>
+              <p>Paste your notes; Claude builds the map and questions, RootCause runs the diagnosis.</p>
+            </div>
+            <a className="btn btn-quiet" href="#notes">
+              Use my notes
+            </a>
+          </li>
+        </ul>
       </section>
 
       <section className="steps" aria-labelledby="steps-h">

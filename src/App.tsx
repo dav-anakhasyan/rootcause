@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { linearAlgebra } from './courses/linearAlgebra'
+import { algebra } from './courses/algebra'
 import type { DiagnosticModel } from './engine/model'
 import type { Course } from './engine/types'
 import { Landing } from './views/Landing'
@@ -17,6 +18,7 @@ type View =
   | { name: 'notes' }
 
 const course = linearAlgebra
+const COURSES = [linearAlgebra, algebra]
 /** Demo student: never learned determinants, so everything built on them fails too. */
 const DEMO = { missing: ['det', 'inverse', 'eigen', 'diag'] }
 
@@ -81,7 +83,7 @@ export default function App() {
       </header>
 
       <main id="main">
-        {view.name === 'landing' && <Landing course={course} onStart={() => start()} onDemo={() => start(course, true)} />}
+        {view.name === 'landing' && <Landing course={course} courses={COURSES} onStart={(c) => start(c)} onDemo={() => start(course, true)} />}
         {view.name === 'quiz' && (
           <Quiz
             key={view.key}

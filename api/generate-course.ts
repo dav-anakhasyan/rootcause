@@ -12,11 +12,12 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: 'Expected JSON body { notes }' }, { status: 400 })
   }
   if (typeof notes !== 'string') return Response.json({ error: 'Missing "notes"' }, { status: 400 })
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN)
-    return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
+  // Only an explicit app key is used — never ambient credentials of whoever runs the server.
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (!apiKey) return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
 
   try {
-    return Response.json(await generateCourse(notes))
+    return Response.json(await generateCourse(notes, new Anthropic({ apiKey, authToken: null })))
   } catch (err) {
     if (err instanceof NotesError) return Response.json({ error: err.message }, { status: 422 })
     if (err instanceof Anthropic.RateLimitError)

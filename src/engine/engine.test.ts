@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { linearAlgebra } from '../courses/linearAlgebra'
+import { algebra } from '../courses/algebra'
 import { DiagnosticModel, topoOrder } from './model'
 import { DEFAULT_POLICY, diagnose, stopReason } from './diagnosis'
 import { runExperiment } from './simulate'
@@ -7,17 +8,28 @@ import { DEFAULT_PARAMS, type Course } from './types'
 
 const sum = (xs: Iterable<number>) => [...xs].reduce((a, b) => a + b, 0)
 
-describe('course data', () => {
+describe.each([linearAlgebra, algebra])('course data: $title', (course) => {
   it('is a valid DAG with well-formed questions', () => {
-    expect(topoOrder(linearAlgebra)).toHaveLength(linearAlgebra.concepts.length)
-    const ids = new Set(linearAlgebra.concepts.map((c) => c.id))
-    for (const q of linearAlgebra.questions) {
+    expect(topoOrder(course)).toHaveLength(course.concepts.length)
+    const ids = new Set(course.concepts.map((c) => c.id))
+    for (const q of course.questions) {
       expect(q.answer).toBeGreaterThanOrEqual(0)
       expect(q.answer).toBeLessThan(q.options.length)
+      expect(new Set(q.options).size).toBe(q.options.length)
       q.concepts.forEach((c) => expect(ids.has(c)).toBe(true))
     }
-    expect(new Set(linearAlgebra.questions.map((q) => q.id)).size).toBe(linearAlgebra.questions.length)
+    expect(new Set(course.questions.map((q) => q.id)).size).toBe(course.questions.length)
+    for (const c of course.concepts) expect(course.questions.filter((q) => q.concepts.includes(c.id)).length).toBe(3)
   })
+
+  it('answer keys are spread across positions', () => {
+    const counts = [0, 0, 0, 0]
+    course.questions.forEach((q) => counts[q.answer]++)
+    for (const n of counts) expect(n).toBeGreaterThanOrEqual(course.questions.length / 8)
+  })
+})
+
+describe('course data', () => {
 
   it('rejects cycles', () => {
     const bad: Course = {
@@ -66,6 +78,18 @@ describe('DiagnosticModel', () => {
     m.observe('de1', true)
     m.observe('de3', true)
     expect(m.informationGain('de2')).toBeLessThan(g0)
+  })
+
+  it('finds a planted fractions gap in the algebra course', () => {
+    const missing = new Set(['fractions', 'linear', 'ratios', 'slope', 'systems', 'quadratic'])
+    const m = new DiagnosticModel(algebra)
+    const asked = new Set<string>()
+    while (!stopReason(m, asked, DEFAULT_POLICY)) {
+      const q = algebra.questions.find((x) => x.id === m.nextQuestion(asked)!.id)!
+      asked.add(q.id)
+      m.observe(q.id, !q.concepts.some((c) => missing.has(c)))
+    }
+    expect(diagnose(m).rootGaps[0]).toBe('fractions')
   })
 
   it('finds the planted root cause in an adaptive session', () => {
