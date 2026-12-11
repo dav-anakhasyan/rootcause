@@ -20,7 +20,7 @@ const r = String.raw
 // compensate for the ochre's lower contrast.
 const STYLE = {
   'bayes-adaptive': { color: '#ba1c7c', label: 'RootCause: Bayesian + adaptive questions' },
-  'bayes-random': { color: '#2769b7', label: 'Bayesian, questions in random order', dashed: true },
+  'bayes-random': { color: '#2769b7', label: 'Bayesian, questions in random order', short: 'Random order', dashed: true },
   'most-missed': { color: '#d79628', label: 'Baseline: topic with the most wrong answers' },
 } as const
 

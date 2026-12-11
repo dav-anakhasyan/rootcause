@@ -9,6 +9,7 @@ import { Report } from './views/Report'
 import { HowItWorks } from './views/HowItWorks'
 import { Notes } from './views/Notes'
 import { Poster } from './views/Poster'
+import { ClassView } from './views/ClassView'
 import './App.css'
 
 type View =
@@ -17,15 +18,22 @@ type View =
   | { name: 'report'; model: DiagnosticModel; history: Answer[] }
   | { name: 'how' }
   | { name: 'notes' }
+  | { name: 'class' }
 
 const course = linearAlgebra
 const COURSES = [linearAlgebra, algebra]
 /** Demo student: never learned determinants, so everything built on them fails too. */
 const DEMO = { missing: ['det', 'inverse', 'eigen', 'diag'] }
+/** Sample classes for the teacher view: one lecture planted as weak in each. */
+const CLASSES = [
+  { course: linearAlgebra, weak: 'det', seed: 1 },
+  { course: algebra, weak: 'fractions', seed: 1 },
+]
 
 function viewFromHash(): View {
   if (location.hash === '#how') return { name: 'how' }
   if (location.hash === '#notes') return { name: 'notes' }
+  if (location.hash === '#class') return { name: 'class' }
   return { name: 'landing' }
 }
 
@@ -54,6 +62,8 @@ function MainApp() {
             ? 'How it works · RootCause'
             : view.name === 'notes'
               ? 'Your notes · RootCause'
+              : view.name === 'class'
+                ? 'Class view · RootCause'
               : 'RootCause: find the gap behind your mistakes'
   }, [view])
 
@@ -76,6 +86,9 @@ function MainApp() {
         <nav className="topnav" aria-label="Main">
           <a href="#notes" aria-current={view.name === 'notes' ? 'page' : undefined}>
             Your notes
+          </a>
+          <a href="#class" aria-current={view.name === 'class' ? 'page' : undefined}>
+            For teachers
           </a>
           <a href="#how" aria-current={view.name === 'how' ? 'page' : undefined}>
             How it works
@@ -101,6 +114,7 @@ function MainApp() {
         {view.name === 'report' && <Report model={view.model} history={view.history} onRestart={() => start(view.model.course)} />}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
         {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}
+        {view.name === 'class' && <ClassView courses={CLASSES} onStart={(c) => start(c)} />}
       </main>
 
       <footer className="footer">

@@ -653,7 +653,20 @@ main {
   }
 }
 @media (max-width: 560px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .topnav {
+    order: 3;
+    width: 100%;
+    gap: 1rem;
+    font-size: 0.875rem;
+  }
   .topnav a {
+    white-space: nowrap;
+  }
+  .topnav .btn {
     display: none;
   }
   .quiz-prompt {
@@ -850,4 +863,141 @@ main {
 }
 .subject-list .btn {
   flex: none;
+}
+
+/* Class view */
+.class-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+}
+.cause-list {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.cause-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) 1fr 2ch;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.925rem;
+}
+.cause-name {
+  color: var(--ink);
+}
+.cause-list li.is-top .cause-name {
+  font-weight: 600;
+}
+.cause-bar {
+  height: 10px;
+}
+.cause-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--line-strong);
+  border-radius: 0 4px 4px 0;
+  transform-origin: left;
+  transition: transform 500ms var(--ease);
+}
+.cause-list li.is-top .cause-bar > span {
+  background: var(--pen);
+}
+.cause-list li.is-none .cause-bar > span {
+  background: var(--known-line);
+}
+.cause-count {
+  text-align: right;
+  color: var(--ink-2);
+}
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+.class-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.class-table th,
+.class-table td {
+  text-align: left;
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.class-table thead th {
+  border-top: none;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-size: 0.825rem;
+}
+.class-table tbody th {
+  font-weight: 500;
+}
+.class-table .num {
+  text-align: right;
+}
+.class-table .muted {
+  color: var(--ink-3);
+}
+.check-ok {
+  color: var(--known);
+}
+.check-miss {
+  color: var(--pen-strong);
+}
+.class-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+.class-note .section-title {
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  .class-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cause-bar > span {
+    transition: none;
+  }
+}
+
+/* Print: the diagnosis as a one-to-two page handout for a student or tutor */
+@media print {
+  .topbar,
+  .footer,
+  .report-actions,
+  .cg-legend,
+  .review {
+    display: none !important;
+  }
+  .shell,
+  main {
+    padding: 0 !important;
+  }
+  .report {
+    gap: 1.5rem;
+    padding-top: 0;
+  }
+  .report-graph {
+    break-inside: avoid;
+    background: none;
+  }
+  .path-list li {
+    break-inside: avoid;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

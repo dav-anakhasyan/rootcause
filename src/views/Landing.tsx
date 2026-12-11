@@ -102,6 +102,15 @@ export function Landing({ course, courses, onStart, onDemo }: Props) {
               Use my notes
             </a>
           </li>
+          <li>
+            <div>
+              <h3>Teaching a class?</h3>
+              <p>See which concept to re-teach: every student's root cause on one page.</p>
+            </div>
+            <a className="btn btn-quiet" href="#class">
+              Open the class view
+            </a>
+          </li>
         </ul>
       </section>
 

@@ -169,6 +169,9 @@ export function Report({ model, history, onRestart }: Props) {
         <button className="btn btn-primary" onClick={onRestart}>
           Retake the diagnostic
         </button>
+        <button className="btn btn-quiet" onClick={() => print()}>
+          Save as PDF
+        </button>
         <a className="btn btn-quiet" href="#how">
           How the diagnosis works
         </a>

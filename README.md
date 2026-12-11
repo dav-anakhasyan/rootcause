@@ -21,6 +21,7 @@ Most quiz apps report "the topic with the most wrong answers". That is a symptom
 | **Inference** | Exact posterior over all 2ⁿ knowledge states (4096 for 12 concepts), in the browser, in milliseconds. |
 | **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
 | **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
+| **Class view** | Every student's root cause on one page, so a teacher sees which lecture to repeat. The demo class is 28 simulated students with one weak lecture planted; the page reports how often the diagnosis matched each student's true gap. |
 | **Your notes** | Claude (Opus 5.5, structured outputs) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. |
 
 Full derivation with formulas: the **How it works** page in the app.
@@ -62,9 +63,9 @@ Everything else (demo course, quiz, diagnosis, evaluation) runs fully client-sid
 ```
 src/engine/        model.ts (exact inference, information gain), diagnosis.ts (root causes,
                    study path, stopping rule), simulate.ts (simulated students, baselines),
-                   normalizeCourse.ts (validates LLM output)
-src/courses/       hand-written linear algebra course (12 concepts, 36 questions)
-src/views/         Landing, Quiz, Report, Notes, HowItWorks
+                   normalizeCourse.ts (validates LLM output), classroom.ts (class aggregation)
+src/courses/       hand-written courses: linear algebra (12 concepts, 36 questions), algebra foundations (11, 33)
+src/views/         Landing, Quiz, Report (printable), Notes, ClassView, HowItWorks
 src/components/    ConceptGraph (layered DAG layout), AccuracyChart, MathText (KaTeX)
 server/, api/      Claude call (Vercel function; served by Vite in dev)
 scripts/evaluate.ts

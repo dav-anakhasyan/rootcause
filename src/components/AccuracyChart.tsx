@@ -4,6 +4,8 @@ import './AccuracyChart.css'
 export interface Series {
   key: string
   label: string
+  /** Name at the line end; defaults to the label up to ':' or '('. */
+  short?: string
   color: string
   dashed?: boolean
   values: number[] // 0..1, index k = after k+1 questions
@@ -85,7 +87,7 @@ export function AccuracyChart({ series, title }: { series: Series[]; title: stri
               <text x={x(n - 1) + 12} y={ly} className="ac-end" dominantBaseline="middle">
                 <tspan className="ac-end-v">{Math.round(s.values[n - 1] * 100)}%</tspan>
                 <tspan x={x(n - 1) + 12} dy="14" className="ac-end-l">
-                  {s.label.split(':')[0].split('(')[0].trim()}
+                  {s.short ?? s.label.split(':')[0].split('(')[0].trim()}
                 </tspan>
               </text>
             </g>
