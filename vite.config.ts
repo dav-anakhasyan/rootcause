@@ -30,8 +30,9 @@ function devApi(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // Expose ANTHROPIC_API_KEY from .env.local to the dev API (never to the browser bundle).
-  const env = loadEnv(mode, process.cwd(), 'ANTHROPIC_')
-  if (env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY
+  // Expose GEMINI_API_KEY and GEMINI_MODEL from .env.local to the dev API (never to the browser bundle).
+  const env = loadEnv(mode, process.cwd(), 'GEMINI_')
+  for (const key of ['GEMINI_API_KEY', 'GEMINI_MODEL'] as const)
+    if (env[key] && !process.env[key]) process.env[key] = env[key]
   return { plugins: [react(), devApi()] }
 })

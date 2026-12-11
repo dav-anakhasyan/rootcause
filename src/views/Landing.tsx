@@ -96,7 +96,7 @@ export function Landing({ course, courses, onStart, onDemo }: Props) {
           <li>
             <div>
               <h3>Anything else</h3>
-              <p>Paste your notes; Claude builds the map and questions, RootCause runs the diagnosis.</p>
+              <p>Paste your notes; Gemini builds the map and questions, RootCause runs the diagnosis.</p>
             </div>
             <a className="btn btn-quiet" href="#notes">
               Use my notes

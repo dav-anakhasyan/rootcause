@@ -26,7 +26,7 @@ Most quiz apps report "the topic with the most wrong answers". That is a symptom
 | **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
 | **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
 | **Class view** | Every student's root cause on one page, so a teacher sees which lecture to repeat. The demo class is 28 simulated students with one weak lecture planted; the page reports how often the diagnosis matched each student's true gap. |
-| **Your notes** | Claude (Opus 5.5, structured outputs) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. |
+| **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. |
 
 Full derivation with formulas: the **How it works** page in the app.
 
@@ -60,10 +60,10 @@ npm test             # engine + validation tests
 npm run evaluate     # re-run the simulation experiment
 ```
 
-The "your notes" feature needs an Anthropic API key in `.env.local`:
+The "your notes" feature needs a free Gemini API key (from Google AI Studio) in `.env.local`:
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-...
+GEMINI_API_KEY=...
 ```
 
 Everything else (demo course, quiz, diagnosis, evaluation) runs fully client-side with no key.
@@ -77,12 +77,12 @@ src/engine/        model.ts (exact inference, information gain), diagnosis.ts (r
 src/courses/       hand-written courses: linear algebra (12 concepts, 36 questions), algebra foundations (11, 33)
 src/views/         Landing, Quiz, Report (printable), Notes, ClassView, HowItWorks
 src/components/    ConceptGraph (layered DAG layout), AccuracyChart, MathText (KaTeX)
-server/, api/      Claude call (Vercel function; served by Vite in dev), with a per-IP rate limit,
+server/, api/      Gemini call (Vercel function; served by Vite in dev), with a per-IP rate limit,
                    same-origin check and body-size cap; security headers in vercel.json
 scripts/evaluate.ts
 ```
 
-Stack: React + TypeScript + Vite, KaTeX, Vitest, Anthropic TypeScript SDK. No UI framework, no chart library: the graph layout and chart are hand-written SVG.
+Stack: React + TypeScript + Vite, KaTeX, Vitest, Google Gen AI SDK (Gemini). No UI framework, no chart library: the graph layout and chart are hand-written SVG.
 
 ## Built with
 

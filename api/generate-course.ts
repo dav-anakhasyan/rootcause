@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { ApiError, GoogleGenAI } from '@google/genai'
 import { generateCourse, NotesError } from '../server/generateCourse.js'
 import { createRateLimiter } from '../server/rateLimit.js'
 
@@ -41,22 +41,22 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: 'Expected JSON body { notes }' }, { status: 400 })
   }
   if (typeof notes !== 'string') return Response.json({ error: 'Missing "notes"' }, { status: 400 })
-  // Only an explicit app key is used — never ambient credentials of whoever runs the server.
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  // Only an explicit app key is used.
+  const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
 
   try {
-    return Response.json(await generateCourse(notes, new Anthropic({ apiKey, authToken: null })))
+    return Response.json(await generateCourse(notes, new GoogleGenAI({ apiKey })))
   } catch (err) {
     if (err instanceof NotesError) return Response.json({ error: err.message }, { status: 422 })
-    if (err instanceof Anthropic.RateLimitError)
+    if (err instanceof ApiError && err.status === 429)
       return Response.json({ error: 'Too many people are building maps right now. Try again in a minute.' }, { status: 429 })
-    if (err instanceof Anthropic.AuthenticationError) {
-      console.error('Anthropic auth failed: check ANTHROPIC_API_KEY')
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403 || (err.status === 400 && err.message.includes('API key')))) {
+      console.error('Gemini auth failed: check GEMINI_API_KEY')
       return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
     }
-    if (err instanceof Anthropic.APIError) {
-      console.error('Anthropic API error', err.status, err.message)
+    if (err instanceof ApiError) {
+      console.error('Gemini API error', err.status, err.message)
       return Response.json({ error: 'The note reader is unavailable right now. Try again shortly.' }, { status: 502 })
     }
     console.error(err)

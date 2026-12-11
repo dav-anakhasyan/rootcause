@@ -1,15 +1,16 @@
 /**
- * Server-side only: turns a student's notes into a draft course with Claude.
+ * Server-side only: turns a student's notes into a draft course with Gemini.
  * Used by the Vercel function (api/generate-course.ts) and by the Vite dev server.
  */
-import Anthropic from '@anthropic-ai/sdk'
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
+import { GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import { normalizeCourse } from '../src/engine/normalizeCourse.js'
 import type { Course } from '../src/engine/types.js'
 
 export const MAX_NOTES_CHARS = 40_000
 export const MIN_NOTES_CHARS = 200
+
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest'
 
 const DraftSchema = z.object({
   title: z.string().describe('Short course/topic title, e.g. "Cell biology: membranes"'),
@@ -34,6 +35,10 @@ const DraftSchema = z.object({
   ),
 })
 
+// Gemini's responseJsonSchema accepts the plain JSON Schema zod emits, minus the $schema marker.
+const responseJsonSchema = z.toJSONSchema(DraftSchema) as Record<string, unknown>
+delete responseJsonSchema.$schema
+
 const SYSTEM = `You build diagnostic material for RootCause, a tool that finds the concept behind a student's mistakes.
 From the student's notes, produce:
 
@@ -45,7 +50,7 @@ Write mathematics as LaTeX between single dollar signs, e.g. $\\det(A) = ad - bc
 
 export class NotesError extends Error {}
 
-export async function generateCourse(notes: string, client: Anthropic): Promise<Course> {
+export async function generateCourse(notes: string, ai: GoogleGenAI): Promise<Course> {
   const text = notes.trim()
   if (text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
   if (text.length > MAX_NOTES_CHARS)
@@ -53,18 +58,33 @@ export async function generateCourse(notes: string, client: Anthropic): Promise<
       `These notes are ${text.length.toLocaleString('en')} characters; the limit is ${MAX_NOTES_CHARS.toLocaleString('en')}. Paste one chapter or topic at a time.`,
     )
 
-  const response = await client.beta.messages.parse({
-    model: 'claude-opus-5-5',
-    max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'medium', format: betaZodOutputFormat(DraftSchema) },
-    system: SYSTEM,
-    messages: [{ role: 'user', content: `<notes>\n${text}\n</notes>` }],
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: `<notes>\n${text}\n</notes>`,
+    config: {
+      systemInstruction: SYSTEM,
+      responseMimeType: 'application/json',
+      responseJsonSchema,
+      maxOutputTokens: 16000,
+    },
   })
 
-  if (response.stop_reason === 'refusal') throw new NotesError('These notes could not be processed. Try different material.')
-  if (response.stop_reason === 'max_tokens') throw new NotesError('The notes are too long to turn into one map. Try a shorter section.')
-  if (!response.parsed_output) throw new Error('Model returned no structured output')
-  return normalizeCourse(response.parsed_output)
+  const finish: string | undefined = response.candidates?.[0]?.finishReason
+  if (finish === 'MAX_TOKENS') throw new NotesError('The notes are too long to turn into one map. Try a shorter section.')
+  if (finish === 'SAFETY' || response.promptFeedback?.blockReason)
+    throw new NotesError('These notes could not be processed. Try different material.')
+
+  const raw = response.text
+  if (!raw) throw new Error('Model returned no output')
+
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new NotesError('The note reader returned something unreadable. Try again.')
+    throw err
+  }
+  const parsed = DraftSchema.safeParse(json)
+  if (!parsed.success) throw new NotesError('The note reader returned something unreadable. Try again.')
+  return normalizeCourse(parsed.data)
 }
