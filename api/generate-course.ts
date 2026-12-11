@@ -1,10 +1,39 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { generateCourse, NotesError } from '../server/generateCourse.js'
+import { createRateLimiter } from '../server/rateLimit.js'
 
 export const config = { maxDuration: 300 }
 
+const MAX_BODY_BYTES = 200_000
+const limit = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 })
+
 /** POST { notes: string } -> Course JSON */
 export async function POST(request: Request): Promise<Response> {
+  const declared = request.headers.get('content-length')
+  if (declared && Number(declared) > MAX_BODY_BYTES)
+    return Response.json({ error: 'These notes are too long. Paste one chapter at a time.' }, { status: 413 })
+
+  const origin = request.headers.get('origin')
+  if (origin) {
+    let originHost: string
+    try {
+      originHost = new URL(origin).host
+    } catch {
+      return Response.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host
+    if (originHost !== host) return Response.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const ip =
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
+  const verdict = limit(ip)
+  if (!verdict.ok)
+    return Response.json(
+      { error: 'You have built several maps in a row. Try again in a few minutes.' },
+      { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSec) } },
+    )
+
   let notes: unknown
   try {
     notes = (await request.json())?.notes

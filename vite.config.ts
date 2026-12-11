@@ -13,7 +13,11 @@ function devApi(): Plugin {
         const response: Response = await mod.POST(
           new Request('http://localhost/api/generate-course', {
             method: req.method,
-            headers: { 'content-type': 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              host: req.headers.host ?? 'localhost',
+              ...(req.headers.origin ? { origin: req.headers.origin } : {}),
+            },
             body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
           }),
         )
