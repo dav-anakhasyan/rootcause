@@ -10,7 +10,7 @@ import type { Course } from '../src/engine/types.js'
 export const MAX_NOTES_CHARS = 40_000
 export const MIN_NOTES_CHARS = 200
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest'
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
 
 const DraftSchema = z.object({
   title: z.string().describe('Short course/topic title, e.g. "Cell biology: membranes"'),
