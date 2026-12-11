@@ -1,0 +1,121 @@
+.ac {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ac-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.ac-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.ac-plot {
+  position: relative;
+}
+.ac-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.ac-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ac-base {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.ac-tick {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-3);
+}
+.ac-axis {
+  font-size: 12px;
+  fill: var(--ink-2);
+}
+.ac-end-v {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--ink);
+}
+.ac-end-l {
+  font-size: 11px;
+  fill: var(--ink-2);
+}
+.ac-cross {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.ac-tip {
+  position: absolute;
+  top: 0;
+  z-index: var(--z-toast);
+  min-width: 15rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  box-shadow: 0 6px 24px oklch(0.21 0.02 345 / 0.1);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.ac-tip-h {
+  color: var(--ink-2);
+  margin-bottom: 0.3rem;
+}
+.ac-tip-row {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ac-tip-row i {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+.ac-tip-row b {
+  font-weight: 500;
+}
+.ac-table summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.ac-table-scroll {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+}
+.ac-table table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  width: 100%;
+}
+.ac-table th,
+.ac-table td {
+  padding: 0.3rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.ac-table thead th {
+  font-weight: 500;
+  color: var(--ink-2);
+  vertical-align: bottom;
+}
+.ac-table th[scope='row'],
+.ac-table thead th:first-child {
+  text-align: left;
+}

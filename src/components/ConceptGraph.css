@@ -1,0 +1,179 @@
+.cg {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cg-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+
+.cg-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+  transition: stroke 300ms var(--ease);
+}
+.cg-edge.is-hot {
+  stroke: var(--pen-line);
+  stroke-width: 1.75;
+}
+
+.cg-node {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 7px 9px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  transition:
+    background-color 300ms var(--ease),
+    border-color 300ms var(--ease),
+    box-shadow 300ms var(--ease);
+}
+
+.cg-name {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cg-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cg-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.cg-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--ink-3);
+  border-radius: 2px;
+  transform-origin: left center;
+  transition: transform 450ms var(--ease), background-color 300ms var(--ease);
+}
+.cg-pct {
+  font-size: 10.5px;
+  color: var(--ink-2);
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* States — never colour alone: fill, hatch, ring and legend all differ */
+.cg-node.is-known {
+  background: var(--known-soft);
+  border-color: var(--known-line);
+}
+.cg-node.is-known .cg-fill {
+  background: var(--known);
+}
+
+.cg-node.is-blocked {
+  border-color: var(--pen-line);
+  border-style: dashed;
+  background: repeating-linear-gradient(-45deg, var(--pen-soft) 0 6px, var(--bg) 6px 11px);
+}
+.cg-node.is-blocked .cg-fill {
+  background: var(--pen-line);
+}
+
+.cg-node.is-root {
+  background: var(--pen);
+  border-color: var(--pen);
+}
+.cg-node.is-root .cg-name,
+.cg-node.is-root .cg-pct {
+  color: oklch(1 0 0);
+}
+.cg-node.is-root .cg-bar {
+  background: oklch(1 0 0 / 0.3);
+}
+.cg-node.is-root .cg-fill {
+  background: oklch(1 0 0);
+}
+
+.cg-node.is-focus {
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 4px oklch(0.21 0.02 345 / 0.08);
+}
+
+/* The red-pen circle around a root cause */
+.cg-pen {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: cg-draw 700ms var(--ease) 150ms forwards;
+}
+@keyframes cg-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.cg-caption {
+  flex-basis: 100%;
+  color: var(--ink-3);
+}
+.cg-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sw {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+.sw.is-root {
+  background: var(--pen);
+  border-color: var(--pen);
+}
+.sw.is-blocked {
+  border: 1px dashed var(--pen-line);
+  background: repeating-linear-gradient(-45deg, var(--pen-soft) 0 3px, var(--bg) 3px 5px);
+}
+.sw.is-known {
+  background: var(--known-soft);
+  border-color: var(--known-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-pen {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
