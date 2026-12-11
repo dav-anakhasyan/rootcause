@@ -77,7 +77,8 @@ src/engine/        model.ts (exact inference, information gain), diagnosis.ts (r
 src/courses/       hand-written courses: linear algebra (12 concepts, 36 questions), algebra foundations (11, 33)
 src/views/         Landing, Quiz, Report (printable), Notes, ClassView, HowItWorks
 src/components/    ConceptGraph (layered DAG layout), AccuracyChart, MathText (KaTeX)
-server/, api/      Claude call (Vercel function; served by Vite in dev)
+server/, api/      Claude call (Vercel function; served by Vite in dev), with a per-IP rate limit,
+                   same-origin check and body-size cap; security headers in vercel.json
 scripts/evaluate.ts
 ```
 
