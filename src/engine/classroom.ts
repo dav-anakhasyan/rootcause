@@ -20,6 +20,8 @@ export interface StudentResult {
 }
 
 export interface ClassSummary {
+  /** True for the simulated sample class, false for students' real codes. */
+  simulated: boolean
   students: StudentResult[]
   /** Root cause → students whose top root cause it is, most common first. */
   causes: { id: string; count: number; blocks: number }[]
@@ -82,6 +84,41 @@ export function simulateClass(
     })
   }
 
+  return { simulated: true, ...summarize(course, students, wrong) }
+}
+
+/** Real class: each student's answers replayed through the same model, then aggregated the same way. */
+export function classFromResults(
+  course: Course,
+  results: { name: string; answers: { questionId: string; correct: boolean }[] }[],
+): ClassSummary {
+  const qById = new Map(course.questions.map((q) => [q.id, q]))
+  const wrong = new Map<string, number>()
+  const students: StudentResult[] = results.map((r) => {
+    const m = new DiagnosticModel(course)
+    for (const a of r.answers) {
+      m.observe(a.questionId, a.correct)
+      if (!a.correct) for (const c of qById.get(a.questionId)!.concepts) wrong.set(c, (wrong.get(c) ?? 0) + 1)
+    }
+    const d = diagnose(m)
+    return {
+      name: r.name,
+      rootGaps: d.rootGaps,
+      confidence: d.rootGaps.length ? d.rootGapProbability[d.rootGaps[0]] : 0,
+      questions: r.answers.length,
+      mastery: d.mastery,
+      trueRootGaps: [],
+    }
+  })
+  return { simulated: false, ...summarize(course, students, wrong) }
+}
+
+/** Aggregation shared by the sample and the real class. */
+function summarize(
+  course: Course,
+  students: StudentResult[],
+  wrong: Map<string, number>,
+): Omit<ClassSummary, 'simulated'> {
   const counts = new Map<string, number>()
   for (const s of students) if (s.rootGaps[0]) counts.set(s.rootGaps[0], (counts.get(s.rootGaps[0]) ?? 0) + 1)
   const causes = [...counts]

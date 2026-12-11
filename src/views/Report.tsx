@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
 import { MathText } from '../components/MathText'
 import { diagnose } from '../engine/diagnosis'
 import type { DiagnosticModel } from '../engine/model'
+import { encodeStudentCode } from '../engine/studentCode'
 import type { Answer } from './Quiz'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -26,11 +27,16 @@ interface Props {
   onRecheck: (concept: string, before: number) => void
   demo?: boolean
   recheck?: { concept: string; before: number }
+  /** Show the "send your result to your teacher" code (not for the demo or sample courses). */
+  teacherCode?: boolean
 }
 
-export function Report({ model, history, onRestart, onRecheck, demo, recheck }: Props) {
+export function Report({ model, history, onRestart, onRecheck, demo, recheck, teacherCode }: Props) {
   const { course } = model
   const d = useMemo(() => diagnose(model), [model])
+  const [studentName, setStudentName] = useState('')
+  const [code, setCode] = useState('')
+  const [status, setStatus] = useState('')
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
   const name = (id: string) => byId.get(id)!.name
   const qById = new Map(course.questions.map((q) => [q.id, q]))
@@ -237,6 +243,63 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck }: 
           </ol>
         </details>
       </section>
+
+      {teacherCode && (
+        <section className="share" aria-labelledby="share-h">
+          <h2 id="share-h" className="section-title">
+            Send your result to your teacher
+          </h2>
+          <p className="section-lede">
+            Your teacher pastes this code on the For teachers page and sees the whole class. Nothing is uploaded.
+          </p>
+          <div className="share-row">
+            <div className="share-field">
+              <label htmlFor="share-name">Your name</label>
+              <input
+                id="share-name"
+                maxLength={40}
+                placeholder="e.g. Ana"
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+              />
+            </div>
+            <button
+              className="btn btn-quiet"
+              disabled={!studentName.trim()}
+              onClick={async () => {
+                const text = encodeStudentCode(
+                  course,
+                  studentName,
+                  history.map((h) => ({ questionId: h.questionId, correct: h.correct })),
+                )
+                setCode(text)
+                try {
+                  await navigator.clipboard.writeText(text)
+                  setStatus('Copied. Send it to your teacher.')
+                } catch {
+                  setStatus('Copy it by hand:')
+                }
+              }}
+            >
+              Copy code for my teacher
+            </button>
+          </div>
+          {code && (
+            <input
+              className="share-code"
+              readOnly
+              aria-label="Your code"
+              value={code}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          )}
+          {status && (
+            <p role="status" className="share-status">
+              {status}
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="report-actions">
         {canCheck && (

@@ -168,6 +168,7 @@ function MainApp() {
             history={view.history}
             demo={view.demo}
             recheck={view.recheck}
+            teacherCode={!view.demo && COURSES.some((c) => c.id === view.model.course.id)}
             onRestart={() => start(view.model.course)}
             onRecheck={(concept, before) => {
               if (location.hash) history.pushState(null, '', location.pathname)

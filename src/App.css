@@ -1067,6 +1067,84 @@ main {
 .class-note .section-title {
   color: var(--ink);
 }
+.class-mode {
+  margin-bottom: 1rem;
+}
+.class-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.class-codes {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  resize: vertical;
+}
+.class-codes:focus {
+  outline: 2px solid var(--pen);
+  outline-offset: 1px;
+}
+.class-errors {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.875rem;
+  color: var(--pen-strong);
+}
+
+/* Report: send the result to the teacher */
+.share {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 68ch;
+}
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+.share-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.share input {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+}
+.share input:focus {
+  outline: 2px solid var(--pen);
+  outline-offset: 1px;
+}
+.share-field input {
+  width: min(100%, 18rem);
+}
+.share-code {
+  font-family: var(--font-mono);
+  width: 100%;
+  margin-top: 0.75rem;
+}
+.share-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
 @media (max-width: 900px) {
   .class-grid {
     grid-template-columns: minmax(0, 1fr);
