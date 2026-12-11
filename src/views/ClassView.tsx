@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
-import { classFromResults, simulateClass, type ClassSummary } from '../engine/classroom'
+import { classFromResults, simulateClass, type ClassSummary, type StudentResult } from '../engine/classroom'
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
@@ -196,16 +196,31 @@ function ClassSummaryView({
   onStart?: (course: Course) => void
 }) {
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
+  const byName = new Map(cls.students.map((s) => [s.name, s]))
   const name = (id: string) => byId.get(id)!.name
   const n = cls.students.length
+  const howMany = (k: number) => `${k} student${k === 1 ? '' : 's'}`
   const [top, second] = cls.causes
+  const focus = cls.focus
   const maxCount = top?.count ?? 1
-  const rootProb = Object.fromEntries(course.concepts.map((c) => [c.id, c.id === top?.id ? 1 : 0]))
+  const circled = (id: string) =>
+    focus === 'whole-class'
+      ? id === top?.id
+      : focus === 'groups' && (cls.causes.find((c) => c.id === id)?.count ?? 0) >= 2
+  const rootProb = Object.fromEntries(course.concepts.map((c) => [c.id, circled(c.id) ? 1 : 0]))
   const rank = new Map(cls.causes.map((c, i) => [c.id, i]))
   const order = (id?: string) => (id ? rank.get(id)! : cls.causes.length)
   const students = [...cls.students].sort(
     (a, b) => order(a.rootGaps[0]) - order(b.rootGaps[0]) || b.confidence - a.confidence,
   )
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [detail, setDetail] = useState<StudentResult | null>(null)
+  const openStudent = (s: StudentResult) => {
+    setDetail(s)
+    dialogRef.current?.showModal()
+  }
+  const closeDialog = () => dialogRef.current?.close()
+  const noGapStudents = cls.noGapStudents
 
   return (
     <>
@@ -215,17 +230,18 @@ function ClassSummaryView({
             ? `Class view · sample class of ${n} simulated students · ${course.title}`
             : `Your class · ${n} student${n === 1 ? '' : 's'} · ${course.title}`}
         </p>
-        {top && (
+        {focus === 'whole-class' && top && (
           <h1 className="display">
             Re-teach <em>{name(top.id)}</em> first.
           </h1>
         )}
-        {!top && !simulated && <h1 className="display">No common gap in this class.</h1>}
-        {top && (
+        {focus === 'groups' && top && <h1 className="display">No single topic for the whole class. Teach in groups.</h1>}
+        {focus === 'none' && <h1 className="display">No common gap in this class.</h1>}
+        {focus === 'whole-class' && top && (
           <p className="lede">
-            It is the root cause for {top.count} of {n} student{n === 1 ? '' : 's'}
+            It holds back {top.count} of {n} student{n === 1 ? '' : 's'}
             {top.blocks > 0 && `, and ${top.blocks} concept${top.blocks > 1 ? 's' : ''} in the course build on it`}.
-            {second && ` Next is ${name(second.id)} (${second.count} student${second.count > 1 ? 's' : ''}).`}
+            {second && ` Next is ${name(second.id)} (${howMany(second.count)}).`}
             {cls.mostMissed && descendants(course, top.id).has(cls.mostMissed) && (
               <>
                 {' '}
@@ -235,6 +251,16 @@ function ClassSummaryView({
             )}
           </p>
         )}
+        {focus === 'groups' && top && top.count === 1 && (
+          <p className="lede">No two students share the same gap. The groups below show who needs what.</p>
+        )}
+        {focus === 'groups' && top && top.count !== 1 && (
+          <p className="lede">
+            The most common gap, {name(top.id)}, affects only {top.count} of {n} student{n === 1 ? '' : 's'}. The groups
+            below show who needs what.
+          </p>
+        )}
+        {focus === 'none' && <p className="lede">Every student looks solid on the concepts tested.</p>}
       </section>
 
       <div className="class-grid">
@@ -242,7 +268,7 @@ function ClassSummaryView({
           <h2 id="causes-h" className="section-title">
             Root causes in this class
           </h2>
-          <p className="section-lede">Each student counted once, by their most likely root cause.</p>
+          <p className="section-lede">A student with two gaps is counted in both rows.</p>
           <ul className="cause-list">
             {cls.causes.map((c) => (
               <li key={c.id} className={c.id === top.id ? 'is-top' : ''}>
@@ -273,10 +299,53 @@ function ClassSummaryView({
             course={course}
             mastery={cls.mastery}
             rootGapProbability={rootProb}
-            caption="Percentages: average probability that a student in this class knows the concept. Circled: the most common root cause."
+            caption={
+              focus === 'groups'
+                ? 'Percentages: average probability that a student in this class knows the concept. Circled: gaps shared by two or more students.'
+                : 'Percentages: average probability that a student in this class knows the concept. Circled: the most common root cause.'
+            }
           />
         </section>
       </div>
+
+      <section className="report-groups" aria-labelledby="groups-h">
+        <h2 id="groups-h" className="section-title">
+          Groups
+        </h2>
+        <p className="section-lede">Who to work with on each topic. Students are listed in each group they belong to.</p>
+        {cls.causes.map((c) => (
+          <div className="group" key={c.id}>
+            <h3>
+              {name(c.id)} · {howMany(c.count)}
+            </h3>
+            <p>
+              {c.students.map((s, i) => (
+                <span key={s}>
+                  {i > 0 && ', '}
+                  <button className="btn-text group-name" onClick={() => openStudent(byName.get(s)!)}>
+                    {s}
+                  </button>
+                </span>
+              ))}
+            </p>
+          </div>
+        ))}
+        {noGapStudents.length > 0 && (
+          <div className="group">
+            <h3>No gap found · {noGapStudents.length}</h3>
+            <p>
+              {noGapStudents.map((s, i) => (
+                <span key={s}>
+                  {i > 0 && ', '}
+                  <button className="btn-text group-name" onClick={() => openStudent(byName.get(s)!)}>
+                    {s}
+                  </button>
+                </span>
+              ))}
+            </p>
+          </div>
+        )}
+      </section>
 
       <section className="review" aria-labelledby="students-h">
         <details>
@@ -284,7 +353,9 @@ function ClassSummaryView({
             <h2 id="students-h" className="section-title">
               Students
             </h2>
-            <span className="review-count">{n} diagnostics</span>
+            <span className="review-count">
+              {n} diagnostic{n === 1 ? '' : 's'}
+            </span>
           </summary>
           <div className="table-wrap">
             <table className="class-table">
@@ -306,8 +377,21 @@ function ClassSummaryView({
                   const hit = s.rootGaps[0] ? s.trueRootGaps.includes(s.rootGaps[0]) : s.trueRootGaps.length === 0
                   return (
                     <tr key={i}>
-                      <th scope="row">{s.name}</th>
-                      <td>{s.rootGaps[0] ? name(s.rootGaps[0]) : <span className="muted">No gap found</span>}</td>
+                      <th scope="row">
+                        <button className="btn-text" onClick={() => openStudent(s)}>
+                          {s.name}
+                        </button>
+                      </th>
+                      <td>
+                        {s.rootGaps.length ? (
+                          <>
+                            <strong>{name(s.rootGaps[0])}</strong>
+                            {s.rootGaps.slice(1).map((id) => `, ${name(id)}`)}
+                          </>
+                        ) : (
+                          <span className="muted">No gap found</span>
+                        )}
+                      </td>
                       <td className="num mono">{s.rootGaps[0] ? pct(s.confidence) : '–'}</td>
                       <td className="num mono">{s.questions}</td>
                       {simulated && (
@@ -358,6 +442,51 @@ function ClassSummaryView({
           </p>
         )}
       </section>
+
+      <dialog
+        ref={dialogRef}
+        className="student-dialog"
+        aria-labelledby="student-dialog-h"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closeDialog()
+        }}
+      >
+        {detail && (
+          <div className="student-dialog-body">
+            <div className="student-dialog-head">
+              <h2 id="student-dialog-h" className="section-title">
+                {detail.name}
+              </h2>
+              <button className="btn btn-quiet btn-sm" onClick={closeDialog}>
+                Close
+              </button>
+            </div>
+            <p>
+              {detail.rootGaps.length
+                ? `Root cause: ${detail.rootGaps.map((id) => `${name(id)} (${pct(detail.rootGapProbability[id])})`).join(', ')}`
+                : 'No gap found.'}
+            </p>
+            <div className="student-dialog-map">
+              <ConceptGraph
+                course={course}
+                mastery={detail.mastery}
+                rootGapProbability={detail.rootGapProbability}
+                caption={`Each box: how likely ${detail.name} knows the topic. Circled: ${detail.name}'s root cause.`}
+              />
+            </div>
+            {detail.path.length > 0 && (
+              <>
+                <h3>Study order</h3>
+                <ol>
+                  {detail.path.map((id) => (
+                    <li key={id}>{name(id)}</li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </div>
+        )}
+      </dialog>
     </>
   )
 }

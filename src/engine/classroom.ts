@@ -12,6 +12,10 @@ export interface StudentResult {
   name: string
   /** Diagnosed root causes, best first (may be empty). */
   rootGaps: string[]
+  /** Probability that each concept is a root cause for this student. */
+  rootGapProbability: Record<string, number>
+  /** Study order from the diagnosis. */
+  path: string[]
   confidence: number
   questions: number
   mastery: Record<string, number>
@@ -23,11 +27,17 @@ export interface ClassSummary {
   /** True for the simulated sample class, false for students' real codes. */
   simulated: boolean
   students: StudentResult[]
-  /** Root cause → students whose top root cause it is, most common first. */
-  causes: { id: string; count: number; blocks: number }[]
+  /**
+   * Root cause → students who have it as any of their gaps (`count`), as their top gap (`primary`),
+   * and their names, most likely first. A student with two gaps appears in two rows.
+   */
+  causes: { id: string; count: number; primary: number; blocks: number; students: string[] }[]
+  /** 'whole-class': one gap dominates. 'groups': teach by group. 'none': no gap in common. */
+  focus: 'whole-class' | 'groups' | 'none'
   /** Share of the class that knows each concept (mean posterior mastery). */
   mastery: Record<string, number>
   noGap: number
+  noGapStudents: string[]
   agreement: number
   /** What a wrong-answer count would flag: the concept with the most wrong answers across the class. */
   mostMissed: string
@@ -77,6 +87,8 @@ export function simulateClass(
     students.push({
       name: NAMES[i % NAMES.length],
       rootGaps: d.rootGaps,
+      rootGapProbability: d.rootGapProbability,
+      path: d.path,
       confidence: d.rootGaps.length ? d.rootGapProbability[d.rootGaps[0]] : 0,
       questions: asked.size,
       mastery: d.mastery,
@@ -104,6 +116,8 @@ export function classFromResults(
     return {
       name: r.name,
       rootGaps: d.rootGaps,
+      rootGapProbability: d.rootGapProbability,
+      path: d.path,
       confidence: d.rootGaps.length ? d.rootGapProbability[d.rootGaps[0]] : 0,
       questions: r.answers.length,
       mastery: d.mastery,
@@ -119,11 +133,29 @@ function summarize(
   students: StudentResult[],
   wrong: Map<string, number>,
 ): Omit<ClassSummary, 'simulated'> {
-  const counts = new Map<string, number>()
-  for (const s of students) if (s.rootGaps[0]) counts.set(s.rootGaps[0], (counts.get(s.rootGaps[0]) ?? 0) + 1)
-  const causes = [...counts]
-    .map(([id, count]) => ({ id, count, blocks: descendants(course, id).size }))
-    .sort((a, b) => b.count - a.count || b.blocks - a.blocks)
+  const ids = new Set(students.flatMap((s) => s.rootGaps))
+  const causes = [...ids]
+    .map((id) => {
+      const holders = students
+        .filter((s) => s.rootGaps.includes(id))
+        .sort((a, b) => b.rootGapProbability[id] - a.rootGapProbability[id])
+      return {
+        id,
+        count: holders.length,
+        primary: students.filter((s) => s.rootGaps[0] === id).length,
+        blocks: descendants(course, id).size,
+        students: holders.map((s) => s.name),
+      }
+    })
+    .sort((a, b) => b.count - a.count || b.primary - a.primary || b.blocks - a.blocks)
+  const n = students.length
+  const focus: ClassSummary['focus'] =
+    causes.length === 0
+      ? 'none'
+      : n === 1 || causes[0].count >= Math.max(2, Math.ceil(0.25 * n))
+        ? 'whole-class'
+        : 'groups'
+  const noGapStudents = students.filter((s) => s.rootGaps.length === 0).map((s) => s.name)
 
   const mastery = Object.fromEntries(
     course.concepts.map((c) => [c.id, students.reduce((a, s) => a + s.mastery[c.id], 0) / students.length]),
@@ -134,8 +166,10 @@ function summarize(
   return {
     students,
     causes,
+    focus,
     mastery,
-    noGap: students.filter((s) => !s.rootGaps[0]).length,
+    noGap: noGapStudents.length,
+    noGapStudents,
     agreement,
     mostMissed: [...wrong].reduce((a, b) => (b[1] > a[1] ? b : a), ['', -1] as [string, number])[0],
   }

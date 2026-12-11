@@ -118,7 +118,8 @@ function MainApp() {
   }
   const finish = (model: DiagnosticModel, answers: Answer[], demo?: boolean, recheck?: { concept: string; before: number }) => {
     saveReport(model, answers, demo)
-    history.pushState(null, '', '#report')
+    // The demo report is not saved, so a #report URL would reopen a different saved report on reload.
+    if (!demo) history.pushState(null, '', '#report')
     setView({ name: 'report', model, history: answers, demo, recheck })
   }
 

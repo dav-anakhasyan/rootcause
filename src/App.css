@@ -1020,6 +1020,43 @@ main {
   text-align: right;
   color: var(--ink-2);
 }
+.group {
+  margin-block: 1rem;
+}
+.group h3 {
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+.group-name {
+  padding: 0;
+}
+.student-dialog {
+  max-width: min(900px, 94vw);
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.student-dialog-body {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.student-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.student-dialog-map {
+  max-width: 620px;
+  margin: 1rem auto;
+}
+.student-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
 .table-wrap {
   overflow-x: auto;
   margin-top: 1rem;

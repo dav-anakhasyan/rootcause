@@ -25,7 +25,8 @@ Most quiz apps report "the topic with the most wrong answers". That is a symptom
 | **Inference** | Exact posterior over all 2ⁿ knowledge states (4096 for 12 concepts), in the browser, in milliseconds. |
 | **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
 | **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
-| **Class view** | Every student's root cause on one page, so a teacher sees which lecture to repeat. The demo class is 28 simulated students with one weak lecture planted; the page reports how often the diagnosis matched each student's true gap. |
+| **Re-check** | After studying, "Check me again" re-asks only the root gap's questions, keeps the other answers, and shows the probability before and after. The last diagnosis is kept in the browser (localStorage), so a reload does not lose it. |
+| **Class view** | Each student copies a short code at the end of their report (name + answers, base64url, nothing uploaded); the teacher pastes the codes and sees the real class: every student's gaps (a student with two gaps counts in both), one topic to re-teach when at least a quarter of the class shares it, otherwise groups, and each student's own map. A sample class of 28 simulated students with one weak lecture planted shows how often the diagnosis matched each student's true gap. |
 | **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. Notes can also be uploaded as a PDF, Word (.docx), PowerPoint (.pptx), text file or a photo; Word, PowerPoint and text are read in the browser, while PDFs and photos are read by Gemini (up to 3 MB). |
 
 Full derivation with formulas: the **How it works** page in the app.
@@ -73,7 +74,7 @@ Everything else (demo course, quiz, diagnosis, evaluation) runs fully client-sid
 ```
 src/engine/        model.ts (exact inference, information gain), diagnosis.ts (root causes,
                    study path, stopping rule), simulate.ts (simulated students, baselines),
-                   normalizeCourse.ts (validates LLM output), classroom.ts (class aggregation)
+                   normalizeCourse.ts (validates LLM output), classroom.ts (class aggregation), studentCode.ts (student codes)
 src/courses/       hand-written courses: linear algebra (12 concepts, 36 questions), algebra foundations (11, 33)
 src/views/         Landing, Quiz, Report (printable), Notes, ClassView, HowItWorks
 src/components/    ConceptGraph (layered DAG layout), AccuracyChart, MathText (KaTeX)
