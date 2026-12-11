@@ -27,14 +27,18 @@ export function Poster({ course }: { course: Course }) {
       <div className="poster-copy">
         <p className="poster-mark">
           <svg width="34" height="34" viewBox="0 0 22 22" aria-hidden="true">
-            <circle cx="11" cy="6" r="4" fill="var(--pen)" />
             <path
-              d="M11 10 V19 M11 13 C 8 14, 5 15, 4 19 M11 13 C 14 14, 17 15, 18 19"
+              d="M7.6 13.1 L4.5 10 M14.4 13.1 L17.5 10 M4.5 10 L11 3.5 M17.5 10 L11 3.5"
               stroke="var(--ink)"
-              strokeWidth="1.6"
-              fill="none"
+              strokeWidth="1.5"
               strokeLinecap="round"
+              fill="none"
             />
+            <circle cx="11" cy="3.5" r="2.2" fill="var(--ink)" />
+            <circle cx="4.5" cy="10" r="2.2" fill="var(--ink)" />
+            <circle cx="17.5" cy="10" r="2.2" fill="var(--ink)" />
+            <circle cx="11" cy="16.5" r="2.5" fill="var(--pen)" />
+            <circle cx="11" cy="16.5" r="4" fill="none" stroke="var(--pen)" strokeWidth="1.1" />
           </svg>
           RootCause
         </p>
