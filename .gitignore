@@ -31,3 +31,7 @@ dist-ssr
 
 # Tool output
 .playwright-mcp
+
+# Local only
+.claude/
+submission/
