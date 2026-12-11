@@ -44,23 +44,32 @@ export function Landing({ course, courses, onStart, onDemo }: Props) {
             then reasons over the prerequisite map of your course to find the concept that is actually broken, and
             tells you what to study first.
           </p>
+          <div className="hero-start">
+            <p className="hero-start-label">Choose a subject to start</p>
+            <div className="subject-pick">
+              {courses.map((c) => (
+                <button key={c.id} className="subject-chip" onClick={() => onStart(c)}>
+                  <span className="subject-chip-name">{c.title}</span>
+                  <span className="subject-chip-meta">{c.subtitle}</span>
+                </button>
+              ))}
+              <a className="subject-chip subject-chip-any" href="#notes">
+                <span className="subject-chip-name">Any other subject</span>
+                <span className="subject-chip-meta">Built from your own notes</span>
+              </a>
+            </div>
+          </div>
           <div className="hero-actions">
-            <button className="btn btn-primary btn-lg" onClick={() => onStart()}>
-              Start the linear algebra diagnostic
-            </button>
-            <button className="btn btn-quiet btn-lg" onClick={onDemo}>
+            <button className="btn btn-quiet" onClick={onDemo}>
               Watch a demo student
             </button>
+            <p className="hero-meta">About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds.</p>
           </div>
-          <p className="hero-meta">
-            About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds. Studying something
-            else? <a href="#notes">Build a diagnostic from your own notes</a>.
-          </p>
         </div>
         <div className="hero-graph" aria-label="Example diagnosis">
           <p className="hero-graph-note">
-            Example: a student who never really learned determinants. After {ex.asked} answers RootCause circles the
-            cause, and hatches what it blocks.
+            Example from linear algebra: a student who never really learned determinants. After {ex.asked} answers
+            RootCause circles the cause, and hatches what it blocks.
           </p>
           <ConceptGraph course={course} mastery={ex.mastery} rootGapProbability={ex.root} />
         </div>
