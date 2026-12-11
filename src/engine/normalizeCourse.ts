@@ -3,8 +3,8 @@
  * Model output is untrusted: ids may collide, prerequisites may point nowhere or form cycles,
  * answer indices may be out of range. We repair what we can and drop what we can't.
  */
-import { MAX_CONCEPTS } from './model'
-import type { Course } from './types'
+import { MAX_CONCEPTS } from './model.js'
+import type { Course } from './types.js'
 
 export interface DraftCourse {
   title: string

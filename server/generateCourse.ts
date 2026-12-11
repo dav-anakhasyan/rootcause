@@ -5,8 +5,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
-import { normalizeCourse } from '../src/engine/normalizeCourse'
-import type { Course } from '../src/engine/types'
+import { normalizeCourse } from '../src/engine/normalizeCourse.js'
+import type { Course } from '../src/engine/types.js'
 
 export const MAX_NOTES_CHARS = 40_000
 export const MIN_NOTES_CHARS = 200

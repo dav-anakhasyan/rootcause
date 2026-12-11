@@ -1,4 +1,4 @@
-import { DEFAULT_PARAMS, type Course, type ModelParams, type Observation } from './types'
+import { DEFAULT_PARAMS, type Course, type ModelParams, type Observation } from './types.js'
 
 export const MAX_CONCEPTS = 16
 

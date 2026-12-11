@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { generateCourse, NotesError } from '../server/generateCourse'
+import { generateCourse, NotesError } from '../server/generateCourse.js'
 
 export const config = { maxDuration: 300 }
 

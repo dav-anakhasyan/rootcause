@@ -4,7 +4,7 @@
 
 RootCause is a 5-minute adaptive diagnostic. It asks about ten questions, each chosen to be the most informative one at that moment, and uses **exact Bayesian inference over a prerequisite graph** to name the concept that is actually broken — not just the topic you got wrong most often — then gives you a study path in the order that unblocks the most.
 
-Built for **Ryze Hacks 2026 · AI in Education**.
+**Live demo: https://rootcause-seven.vercel.app** · Built for **Ryze Hacks 2026 · AI in Education**.
 
 ![RootCause: the diagnosis circles Determinants on the prerequisite map](media/thumbnail.png)
 
