@@ -206,44 +206,6 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
         </section>
       )}
 
-      <section className="review" aria-labelledby="review-h">
-        <details>
-          <summary>
-            <h2 id="review-h" className="section-title">
-              Your answers
-            </h2>
-            <span className="review-count">{history.length} questions</span>
-          </summary>
-          <ol className="review-list">
-            {history.map((h) => {
-              const q = qById.get(h.questionId)!
-              return (
-                <li key={h.questionId} className={h.correct ? 'is-correct' : 'is-wrong'}>
-                  <span className="review-mark" aria-label={h.correct ? 'Correct' : 'Wrong'}>
-                    {h.correct ? '✓' : '✕'}
-                  </span>
-                  <div>
-                    <p className="review-q">
-                      <MathText text={q.prompt} />
-                    </p>
-                    <p className="review-a">
-                      {h.chosen === null ? "You said you didn't know." : <>You chose {LETTERS[h.chosen]}. </>}
-                      {!h.correct && (
-                        <>
-                          {' '}
-                          Correct: <MathText text={q.options[q.answer]} />
-                        </>
-                      )}
-                    </p>
-                    <p className="review-concepts">{q.concepts.map(name).join(', ')}</p>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        </details>
-      </section>
-
       {teacherCode && (
         <section className="share" aria-labelledby="share-h">
           <h2 id="share-h" className="section-title">
@@ -300,6 +262,44 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
           )}
         </section>
       )}
+
+      <section className="review" aria-labelledby="review-h">
+        <details>
+          <summary>
+            <h2 id="review-h" className="section-title">
+              Your answers
+            </h2>
+            <span className="review-count">{history.length} questions</span>
+          </summary>
+          <ol className="review-list">
+            {history.map((h) => {
+              const q = qById.get(h.questionId)!
+              return (
+                <li key={h.questionId} className={h.correct ? 'is-correct' : 'is-wrong'}>
+                  <span className="review-mark" aria-label={h.correct ? 'Correct' : 'Wrong'}>
+                    {h.correct ? '✓' : '✕'}
+                  </span>
+                  <div>
+                    <p className="review-q">
+                      <MathText text={q.prompt} />
+                    </p>
+                    <p className="review-a">
+                      {h.chosen === null ? "You said you didn't know." : <>You chose {LETTERS[h.chosen]}. </>}
+                      {!h.correct && (
+                        <>
+                          {' '}
+                          Correct: <MathText text={q.options[q.answer]} />
+                        </>
+                      )}
+                    </p>
+                    <p className="review-concepts">{q.concepts.map(name).join(', ')}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </details>
+      </section>
 
       <div className="report-actions">
         {canCheck && (

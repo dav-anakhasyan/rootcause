@@ -23,6 +23,20 @@ describe('student codes', () => {
     expect(d.answers).toHaveLength(5)
   })
 
+  it('keeps the day the test was taken', () => {
+    const code = encodeStudentCode(linearAlgebra, 'Ana', answers, new Date('2026-03-14T18:30:00Z'))
+    expect(decodeStudentCode(code, courses).takenAt).toEqual(new Date(Date.UTC(2026, 2, 14)))
+  })
+
+  it('decodes a code made without a date', () => {
+    // Same payload as a new code, minus the "t" field.
+    const payload = { c: linearAlgebra.id, n: 'Ana', a: '001' }
+    const code = 'RC1-' + btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    const d = decodeStudentCode(code, courses)
+    expect(d.takenAt).toBeUndefined()
+    expect(d.answers).toEqual([{ questionId: linearAlgebra.questions[0].id, correct: true }])
+  })
+
   it('rejects a line with no code', () => {
     expect(() => decodeStudentCode('just some words', courses)).toThrow('Not a RootCause code')
   })

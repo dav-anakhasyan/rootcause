@@ -8,6 +8,8 @@ interface Payload {
   c: string
   n: string
   a: string
+  /** Days since 1970-01-01 when the test was taken. Missing in codes made before dates were added. */
+  t?: number
 }
 
 export interface CodeAnswer {
@@ -27,7 +29,12 @@ function base64UrlToText(s: string): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0)))
 }
 
-export function encodeStudentCode(course: Course, name: string, answers: CodeAnswer[]): string {
+export function encodeStudentCode(
+  course: Course,
+  name: string,
+  answers: CodeAnswer[],
+  takenAt: Date = new Date(),
+): string {
   const index = new Map(course.questions.map((q, i) => [q.id, i]))
   const a = answers
     .map((ans) => {
@@ -36,14 +43,14 @@ export function encodeStudentCode(course: Course, name: string, answers: CodeAns
       return i.toString(36).padStart(2, '0') + (ans.correct ? '1' : '0')
     })
     .join('')
-  const payload: Payload = { c: course.id, n: name.trim().slice(0, 40), a }
+  const payload: Payload = { c: course.id, n: name.trim().slice(0, 40), a, t: Math.floor(takenAt.getTime() / 86400000) }
   return PREFIX + bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)))
 }
 
 export function decodeStudentCode(
   code: string,
   courses: Course[],
-): { course: Course; name: string; answers: CodeAnswer[] } {
+): { course: Course; name: string; answers: CodeAnswer[]; takenAt?: Date } {
   const found = FIND.exec(code)
   if (!found) throw new Error('Not a RootCause code')
   const damaged = () => new Error('This code is damaged')
@@ -71,5 +78,9 @@ export function decodeStudentCode(
       answers.push({ questionId: q.id, correct: flag === '1' })
     }
   }
-  return { course, name: payload.n, answers }
+  const takenAt =
+    typeof payload.t === 'number' && Number.isFinite(payload.t) && payload.t >= 0
+      ? new Date(payload.t * 86400000)
+      : undefined
+  return { course, name: payload.n, answers, takenAt }
 }

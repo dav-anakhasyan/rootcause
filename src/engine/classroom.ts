@@ -21,6 +21,10 @@ export interface StudentResult {
   mastery: Record<string, number>
   /** Simulation only: the student's true root gaps, to show whether the diagnosis was right. */
   trueRootGaps: string[]
+  /** When the student took the test (real classes with a dated code only). */
+  takenAt?: Date
+  /** Every answer, in the order asked. */
+  answers: { questionId: string; correct: boolean }[]
 }
 
 export interface ClassSummary {
@@ -93,6 +97,7 @@ export function simulateClass(
       questions: asked.size,
       mastery: d.mastery,
       trueRootGaps,
+      answers: m.observations.map((o) => ({ questionId: o.questionId, correct: o.correct })),
     })
   }
 
@@ -102,7 +107,7 @@ export function simulateClass(
 /** Real class: each student's answers replayed through the same model, then aggregated the same way. */
 export function classFromResults(
   course: Course,
-  results: { name: string; answers: { questionId: string; correct: boolean }[] }[],
+  results: { name: string; answers: { questionId: string; correct: boolean }[]; takenAt?: Date }[],
 ): ClassSummary {
   const qById = new Map(course.questions.map((q) => [q.id, q]))
   const wrong = new Map<string, number>()
@@ -122,6 +127,8 @@ export function classFromResults(
       questions: r.answers.length,
       mastery: d.mastery,
       trueRootGaps: [],
+      takenAt: r.takenAt,
+      answers: r.answers,
     }
   })
   return { simulated: false, ...summarize(course, students, wrong) }

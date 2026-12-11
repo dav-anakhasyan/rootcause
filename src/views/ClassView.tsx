@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
+import { MathText } from '../components/MathText'
 import { classFromResults, simulateClass, type ClassSummary, type StudentResult } from '../engine/classroom'
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
@@ -31,57 +32,96 @@ interface Props {
 }
 
 export function ClassView({ courses, onStart }: Props) {
-  const [mode, setMode] = useState<'sample' | 'mine'>(() => (readCodes().trim() ? 'mine' : 'sample'))
+  const [sample, setSample] = useState(false)
+
+  if (sample) {
+    return (
+      <div className="report class">
+        <SampleClass courses={courses} onStart={onStart} onBack={() => setSample(false)} />
+      </div>
+    )
+  }
 
   return (
     <div className="report class">
-      <div className="class-mode">
-        <div className="seg" role="tablist" aria-label="Class">
-          {(['sample', 'mine'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              aria-selected={mode === m}
-              className={`seg-btn${mode === m ? ' is-on' : ''}`}
-              onClick={() => setMode(m)}
-            >
-              {m === 'sample' ? 'Sample class' : 'My class'}
-            </button>
-          ))}
-        </div>
-      </div>
-      {mode === 'sample' ? (
-        <SampleClass courses={courses} onStart={onStart} />
-      ) : (
-        <MyClass courses={courses.map((c) => c.course)} />
-      )}
+      <section className="class-intro">
+        <h1 className="display">See what your class needs to re-learn.</h1>
+        <p className="lede">
+          Your students take a five-minute test. RootCause finds the topic behind each student's mistakes and shows you
+          which topic to re-teach, or which groups to form.
+        </p>
+        <ol className="class-steps">
+          <li>
+            <strong>Send your students this link.</strong> <code>{location.origin}</code> <CopyLink />
+          </li>
+          <li>
+            <strong>Each student takes the test</strong> and, at the end, presses “Copy code for my teacher” and sends you
+            the code (by email, chat, or your class platform).
+          </li>
+          <li>
+            <strong>Paste the codes below.</strong> You see the topic to re-teach, the groups, and each student's answers.
+          </li>
+        </ol>
+        <p className="class-privacy">
+          Nothing is uploaded. The codes hold only a name and answers, and stay in this browser.
+        </p>
+      </section>
+      <MyClass courses={courses.map((c) => c.course)} onSample={() => setSample(true)} />
     </div>
   )
 }
 
-function SampleClass({ courses, onStart }: Props) {
+function CopyLink() {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      className="btn btn-quiet btn-sm"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(location.origin + '/')
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2000)
+        } catch {
+          // Clipboard blocked: the link is shown on the page, so it can be copied by hand.
+        }
+      }}
+    >
+      {copied ? 'Copied' : 'Copy link'}
+    </button>
+  )
+}
+
+function SampleClass({ courses, onStart, onBack }: Props & { onBack: () => void }) {
   const [k, setK] = useState(0)
   const { course, weak, seed } = courses[k]
   const cls = useMemo(() => simulateClass(course, { weak, seed }), [course, weak, seed])
 
   return (
     <>
-      <div className="class-mode">
-        <div className="seg" role="tablist" aria-label="Course">
-          {courses.map((c, i) => (
-            <button
-              key={c.course.id}
-              role="tab"
-              aria-selected={k === i}
-              className={`seg-btn${k === i ? ' is-on' : ''}`}
-              onClick={() => setK(i)}
-            >
-              {c.course.title}
-            </button>
-          ))}
+      <div className="demo-banner" role="note">
+        <span>
+          <strong>Example class.</strong> 28 simulated students, not real data.
+        </span>
+        <div className="class-mode">
+          <div className="seg" role="tablist" aria-label="Course">
+            {courses.map((c, i) => (
+              <button
+                key={c.course.id}
+                role="tab"
+                aria-selected={k === i}
+                className={`seg-btn${k === i ? ' is-on' : ''}`}
+                onClick={() => setK(i)}
+              >
+                {c.course.title}
+              </button>
+            ))}
+          </div>
         </div>
+        <button className="btn-text" onClick={onBack}>
+          Back to my class
+        </button>
       </div>
-      <ClassSummaryView course={course} cls={cls} simulated onStart={onStart} />
+      <ClassSummaryView course={course} cls={cls} simulated headingLevel="h1" onStart={onStart} />
     </>
   )
 }
@@ -117,12 +157,12 @@ function parseCodes(text: string, courses: Course[]) {
   const results = valid.map((d) => {
     const k = seen.get(d.name) ?? 0
     seen.set(d.name, k + 1)
-    return { name: k ? `${d.name} (${k + 1})` : d.name, answers: d.answers }
+    return { name: k ? `${d.name} (${k + 1})` : d.name, answers: d.answers, takenAt: d.takenAt }
   })
   return { course, results, errors, ignored: decoded.length - valid.length, ignoredTitle }
 }
 
-function MyClass({ courses }: { courses: Course[] }) {
+function MyClass({ courses, onSample }: { courses: Course[]; onSample: () => void }) {
   const [text, setText] = useState(readCodes)
   const [shown, setShown] = useState(readCodes)
   const parsed = useMemo(() => parseCodes(shown, courses), [shown, courses])
@@ -130,49 +170,54 @@ function MyClass({ courses }: { courses: Course[] }) {
 
   return (
     <>
-      <label htmlFor="class-codes" className="class-label">
-        Paste your students' codes, one per line
-      </label>
-      <textarea
-        id="class-codes"
-        className="class-codes"
-        rows={6}
-        placeholder="RC1-…"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value)
-          saveCodes(e.target.value)
-        }}
-      />
-      <div className="report-actions">
-        <button className="btn btn-primary" onClick={() => setShown(text)}>
-          Show my class
-        </button>
-        <button
-          className="btn-text"
-          onClick={() => {
-            setText('')
-            setShown('')
-            saveCodes('')
+      <div className="class-paste">
+        <label htmlFor="class-codes" className="class-label">
+          Students' codes, one per line
+        </label>
+        <textarea
+          id="class-codes"
+          className="class-codes"
+          rows={5}
+          placeholder="RC1-…"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            saveCodes(e.target.value)
           }}
-        >
-          Clear
-        </button>
+        />
+        <div className="report-actions">
+          <button className="btn btn-primary" onClick={() => setShown(text)}>
+            Show my class
+          </button>
+          <button
+            className="btn-text"
+            onClick={() => {
+              setText('')
+              setShown('')
+              saveCodes('')
+            }}
+          >
+            Clear
+          </button>
+          <button className="btn-text" onClick={onSample}>
+            No students yet? See an example class
+          </button>
+        </div>
+        {parsed.errors.length > 0 && (
+          <ul className="class-errors" role="alert">
+            {parsed.errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
+        {parsed.ignored > 0 && (
+          <p className="section-lede">
+            Ignored {parsed.ignored} codes for {parsed.ignoredTitle}.
+          </p>
+        )}
       </div>
-      {parsed.errors.length > 0 && (
-        <ul className="class-errors" role="alert">
-          {parsed.errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-      )}
-      {parsed.ignored > 0 && (
-        <p className="section-lede">
-          Ignored {parsed.ignored} codes for {parsed.ignoredTitle}.
-        </p>
-      )}
       {cls && parsed.course ? (
-        <ClassSummaryView course={parsed.course} cls={cls} simulated={false} />
+        <ClassSummaryView course={parsed.course} cls={cls} simulated={false} headingLevel="h2" />
       ) : (
         <p className="section-lede">
           Ask each student to finish the diagnostic and press “Copy code for my teacher” at the end of their report. Then
@@ -188,14 +233,19 @@ function ClassSummaryView({
   course,
   cls,
   simulated,
+  headingLevel,
   onStart,
 }: {
   course: Course
   cls: ClassSummary
   simulated: boolean
+  /** The headline: h1 when it is the page's only heading, h2 under the intro. */
+  headingLevel: 'h1' | 'h2'
   onStart?: (course: Course) => void
 }) {
+  const Heading = headingLevel
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
+  const qById = new Map(course.questions.map((q) => [q.id, q]))
   const byName = new Map(cls.students.map((s) => [s.name, s]))
   const name = (id: string) => byId.get(id)!.name
   const n = cls.students.length
@@ -231,12 +281,12 @@ function ClassSummaryView({
             : `Your class · ${n} student${n === 1 ? '' : 's'} · ${course.title}`}
         </p>
         {focus === 'whole-class' && top && (
-          <h1 className="display">
+          <Heading className="display">
             Re-teach <em>{name(top.id)}</em> first.
-          </h1>
+          </Heading>
         )}
-        {focus === 'groups' && top && <h1 className="display">No single topic for the whole class. Teach in groups.</h1>}
-        {focus === 'none' && <h1 className="display">No common gap in this class.</h1>}
+        {focus === 'groups' && top && <Heading className="display">No single topic for the whole class. Teach in groups.</Heading>}
+        {focus === 'none' && <Heading className="display">No common gap in this class.</Heading>}
         {focus === 'whole-class' && top && (
           <p className="lede">
             It holds back {top.count} of {n} student{n === 1 ? '' : 's'}
@@ -466,6 +516,20 @@ function ClassSummaryView({
                 ? `Root cause: ${detail.rootGaps.map((id) => `${name(id)} (${pct(detail.rootGapProbability[id])})`).join(', ')}`
                 : 'No gap found.'}
             </p>
+            {detail.takenAt && (
+              <p>
+                Took the test on{' '}
+                {detail.takenAt.toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                })}
+              </p>
+            )}
+            <p>
+              {detail.answers.filter((a) => a.correct).length} of {detail.answers.length} answers correct
+            </p>
             <div className="student-dialog-map">
               <ConceptGraph
                 course={course}
@@ -484,6 +548,25 @@ function ClassSummaryView({
                 </ol>
               </>
             )}
+            <h3>Answers</h3>
+            <ol className="student-answers">
+              {detail.answers.map((a) => {
+                const q = qById.get(a.questionId)!
+                return (
+                  <li key={a.questionId}>
+                    <span className={a.correct ? 'is-correct' : 'is-wrong'} aria-label={a.correct ? 'Correct' : 'Wrong'}>
+                      {a.correct ? '✓' : '✕'}
+                    </span>
+                    <div>
+                      <p>
+                        <MathText text={q.prompt} />
+                      </p>
+                      <p className="review-concepts">{q.concepts.map(name).join(', ')}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
         )}
       </dialog>
