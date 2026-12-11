@@ -75,4 +75,4 @@ Stack: React + TypeScript + Vite, KaTeX, Vitest, Anthropic TypeScript SDK. No UI
 
 ## Built with
 
-Built during the hackathon (Dec 10–17, 2026) by David Anakhasyan, using Claude Code as an AI pair programmer.
+Built by David Anakhasyan during Ryze Hacks 2026 (Dec 10–17, 2026).
