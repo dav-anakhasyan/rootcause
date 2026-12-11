@@ -165,6 +165,9 @@ a {
   padding: 0 0.3rem;
   opacity: 0.7;
 }
+.btn-primary .kbd {
+  opacity: 1;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

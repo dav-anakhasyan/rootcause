@@ -123,6 +123,11 @@ main {
   color: var(--ink-2);
   margin: 0;
 }
+.hero-last {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  margin-top: 0.75rem;
+}
 .hero-start {
   display: flex;
   flex-direction: column;
@@ -193,6 +198,7 @@ main {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+  min-width: 0;
 }
 .hero-graph-note {
   font-size: 0.875rem;
@@ -454,6 +460,7 @@ main {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+  min-width: 0;
 }
 
 /* Report */
@@ -481,6 +488,13 @@ main {
   border-radius: var(--r-md);
   background: var(--panel);
   font-size: 0.95rem;
+  color: var(--ink);
+}
+.report-recheck {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--pen-soft);
   color: var(--ink);
 }
 .report-lede {
@@ -736,7 +750,7 @@ main {
 @media (max-width: 900px) {
   .hero,
   .quiz {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .quiz-side {
     position: static;
@@ -783,6 +797,12 @@ main {
 .demo-banner strong {
   color: var(--pen-strong);
   font-weight: 500;
+}
+@media (hover: none) and (pointer: coarse) {
+  .kbd,
+  .quiz-hint {
+    display: none;
+  }
 }
 /* Notes */
 .notes {
@@ -1049,7 +1069,7 @@ main {
 }
 @media (max-width: 900px) {
   .class-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

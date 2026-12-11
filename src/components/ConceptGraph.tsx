@@ -49,6 +49,7 @@ export function ConceptGraph({ course, mastery, rootGapProbability, focus = [], 
 
   return (
     <figure className="cg">
+      <div className="cg-scroll">
       <svg
         viewBox={`0 0 ${layout.width} ${layout.height}`}
         className="cg-svg"
@@ -106,6 +107,7 @@ export function ConceptGraph({ course, mastery, rootGapProbability, focus = [], 
           )
         })}
       </svg>
+      </div>
       <ul className="visually-hidden">
         {course.concepts.map((c) => (
           <li key={c.id}>

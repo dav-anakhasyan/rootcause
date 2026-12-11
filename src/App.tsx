@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { linearAlgebra } from './courses/linearAlgebra'
 import { algebra } from './courses/algebra'
-import type { DiagnosticModel } from './engine/model'
+import { DiagnosticModel } from './engine/model'
 import type { Course } from './engine/types'
 import { Landing } from './views/Landing'
 import { Quiz, type Answer } from './views/Quiz'
@@ -15,8 +15,8 @@ import './App.css'
 
 type View =
   | { name: 'landing' }
-  | { name: 'quiz'; key: number; course: Course; demo?: boolean }
-  | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean }
+  | { name: 'quiz'; key: number; course: Course; demo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number } }
+  | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
   | { name: 'class' }
@@ -31,10 +31,50 @@ const CLASSES = [
   { course: algebra, weak: 'fractions', seed: 1 },
 ]
 
+const LAST_KEY = 'rootcause:last'
+
+/** The last saved diagnosis (never the demo), or null. */
+function readSaved(): { course: Course; history: Answer[] } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null')
+    return saved?.course && Array.isArray(saved.history) ? saved : null
+  } catch {
+    return null
+  }
+}
+
+/** Rebuilds the saved diagnosis by replaying its answers; null if there is none or it is unreadable. */
+function restoreReport(): Extract<View, { name: 'report' }> | null {
+  try {
+    const saved = readSaved()
+    if (!saved) return null
+    const model = new DiagnosticModel(saved.course)
+    for (const a of saved.history) model.observe(a.questionId, a.correct)
+    return { name: 'report', model, history: saved.history }
+  } catch {
+    return null
+  }
+}
+
+function saveReport(model: DiagnosticModel, history: Answer[], demo?: boolean) {
+  if (demo) return
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify({ course: model.course, history }))
+  } catch {
+    // Storage blocked or full: the report still shows, it just will not survive a reload.
+  }
+}
+
+function lastSummary(): { title: string; questions: number } | undefined {
+  const saved = readSaved()
+  return saved ? { title: saved.course.title, questions: saved.history.length } : undefined
+}
+
 function viewFromHash(): View {
   if (location.hash === '#how') return { name: 'how' }
   if (location.hash === '#notes') return { name: 'notes' }
   if (location.hash === '#class') return { name: 'class' }
+  if (location.hash === '#report') return restoreReport() ?? { name: 'landing' }
   return { name: 'landing' }
 }
 
@@ -76,6 +116,11 @@ function MainApp() {
     if (location.hash) history.pushState(null, '', location.pathname)
     setView({ name: 'landing' })
   }
+  const finish = (model: DiagnosticModel, answers: Answer[], demo?: boolean, recheck?: { concept: string; before: number }) => {
+    saveReport(model, answers, demo)
+    history.pushState(null, '', '#report')
+    setView({ name: 'report', model, history: answers, demo, recheck })
+  }
 
   return (
     <div className="shell">
@@ -103,17 +148,32 @@ function MainApp() {
       </header>
 
       <main id="main">
-        {view.name === 'landing' && <Landing course={course} courses={COURSES} onStart={(c) => start(c)} onDemo={() => start(course, true)} />}
+        {view.name === 'landing' && (
+          <Landing course={course} courses={COURSES} last={lastSummary()} onStart={(c) => start(c)} onDemo={() => start(course, true)} />
+        )}
         {view.name === 'quiz' && (
           <Quiz
             key={view.key}
             course={view.course}
             demo={view.demo ? DEMO : undefined}
-            onFinish={(model, history) => setView({ name: 'report', model, history, demo: view.demo })}
+            recheck={view.recheck}
+            onFinish={(model, answers) =>
+              finish(model, answers, view.demo, view.recheck && { concept: view.recheck.concept, before: view.recheck.before })
+            }
           />
         )}
         {view.name === 'report' && (
-          <Report model={view.model} history={view.history} demo={view.demo} onRestart={() => start(view.model.course)} />
+          <Report
+            model={view.model}
+            history={view.history}
+            demo={view.demo}
+            recheck={view.recheck}
+            onRestart={() => start(view.model.course)}
+            onRecheck={(concept, before) => {
+              if (location.hash) history.pushState(null, '', location.pathname)
+              setView({ name: 'quiz', key: Date.now(), course: view.model.course, recheck: { concept, prior: view.history, before } })
+            }}
+          />
         )}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
         {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}

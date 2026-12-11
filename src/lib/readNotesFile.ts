@@ -124,5 +124,8 @@ export async function readNotesFile(file: File): Promise<ReadResult> {
 
   if (LEGACY.has(e)) throw new Error(`.${e} files can't be read here. Save it as PDF, .docx or .pptx and upload that.`)
 
+  if (e === 'heic' || e === 'heif')
+    throw new Error(`iPhone photos (.heic) can't be read here. Take a screenshot of the photo, or export it as JPEG, and upload that.`)
+
   throw new Error('This file type is not supported. Upload a PDF, Word (.docx), PowerPoint (.pptx), a text file, or a photo of your notes.')
 }

@@ -3,7 +3,7 @@ import { ConceptGraph } from '../components/ConceptGraph'
 import { MathText } from '../components/MathText'
 import { DEFAULT_POLICY, stopReason } from '../engine/diagnosis'
 import { DiagnosticModel } from '../engine/model'
-import type { Course } from '../engine/types'
+import type { Course, Question } from '../engine/types'
 
 export interface Answer {
   questionId: string
@@ -19,15 +19,32 @@ interface Props {
   onFinish: (model: DiagnosticModel, history: Answer[]) => void
   /** Autoplay a simulated student who has not mastered these concepts. */
   demo?: { missing: string[] }
+  /** Re-test one concept only; answers on other concepts are kept from `prior`. */
+  recheck?: { concept: string; prior: Answer[]; before: number }
 }
 
-export function Quiz({ course, onFinish, demo }: Props) {
+export function Quiz({ course, onFinish, demo, recheck }: Props) {
   const [autoplay, setAutoplay] = useState(!!demo)
-  const model = useMemo(() => new DiagnosticModel(course), [course])
+  // Recheck: the pool is every question on the concept; all other questions are off limits.
+  const poolIds = useMemo(
+    () => new Set(recheck ? course.questions.filter((q) => q.concepts.includes(recheck.concept)).map((q) => q.id) : []),
+    [course, recheck],
+  )
+  const outside = useMemo(() => course.questions.filter((q) => !poolIds.has(q.id)).map((q) => q.id), [course, poolIds])
+  const keptPrior = useMemo(() => (recheck ? recheck.prior.filter((a) => !poolIds.has(a.questionId)) : []), [recheck, poolIds])
+  const model = useMemo(() => {
+    const m = new DiagnosticModel(course)
+    for (const a of keptPrior) m.observe(a.questionId, a.correct)
+    return m
+  }, [course, keptPrior])
+  const pickNext = useCallback(
+    (asked: Set<string>) => model.nextQuestion(recheck ? new Set([...outside, ...asked]) : asked),
+    [model, outside, recheck],
+  )
   const H0 = useMemo(() => model.entropy(), [model])
   const [asked, setAsked] = useState<Set<string>>(() => new Set())
-  const [current, setCurrent] = useState(() => model.nextQuestion(new Set())!)
-  const [history, setHistory] = useState<Answer[]>([])
+  const [current, setCurrent] = useState(() => pickNext(new Set())!)
+  const [history, setHistory] = useState<Answer[]>(keptPrior)
   const [answered, setAnswered] = useState<Answer | null>(null)
   const [beliefs, setBeliefs] = useState(() => ({
     mastery: model.mastery(),
@@ -38,7 +55,11 @@ export function Quiz({ course, onFinish, demo }: Props) {
 
   const q = course.questions.find((x) => x.id === current.id)!
   const conceptNames = q.concepts.map((id) => course.concepts.find((c) => c.id === id)!.name)
-  const done = answered ? stopReason(model, asked, DEFAULT_POLICY) : null
+  const done = answered
+    ? recheck
+      ? Array.from(poolIds).every((id) => asked.has(id))
+      : stopReason(model, asked, DEFAULT_POLICY)
+    : null
 
   const answer = useCallback(
     (chosen: number | null) => {
@@ -57,9 +78,36 @@ export function Quiz({ course, onFinish, demo }: Props) {
   const next = useCallback(() => {
     if (!answered) return
     if (done) return onFinish(model, history)
-    setCurrent(model.nextQuestion(asked)!)
+    setCurrent(pickNext(asked)!)
     setAnswered(null)
-  }, [answered, asked, done, history, model, onFinish])
+  }, [answered, asked, done, history, model, onFinish, pickNext])
+
+  /** Demo only: the simulated student answers everything still open, then the diagnosis is shown. */
+  const skip = () => {
+    if (!demo) return
+    setAutoplay(false)
+    const missing = demo.missing
+    const askedNow = new Set(asked)
+    const hist = [...history]
+    // The question on screen is not yet observed unless feedback is already showing.
+    let todo: Question | null = answered ? null : q
+    for (;;) {
+      if (!todo) {
+        if (stopReason(model, askedNow, DEFAULT_POLICY)) break
+        const nq = model.nextQuestion(askedNow)
+        if (!nq) break
+        todo = course.questions.find((x) => x.id === nq.id)!
+      }
+      const knows = !todo.concepts.some((c) => missing.includes(c))
+      const chosen = knows ? todo.answer : (todo.answer + 1) % todo.options.length
+      const correct = chosen === todo.answer
+      model.observe(todo.id, correct)
+      hist.push({ questionId: todo.id, chosen, correct })
+      askedNow.add(todo.id)
+      todo = null
+    }
+    onFinish(model, hist)
+  }
 
   useEffect(() => {
     if (answered && !autoplay) nextRef.current?.focus()
@@ -94,12 +142,20 @@ export function Quiz({ course, onFinish, demo }: Props) {
   }, [answered, answer, q.options.length])
 
   const certainty = Math.max(0, Math.min(1, 1 - beliefs.entropy / H0))
-  const n = history.length + (answered ? 0 : 1)
+  const n = asked.size + (answered ? 0 : 1)
 
   return (
     <div className="quiz">
       <section className="quiz-main" aria-labelledby="q-prompt">
-        {demo && (
+        {recheck && (
+          <div className="demo-banner" role="note">
+            <p>
+              Re-check: only questions on{' '}
+              <strong>{course.concepts.find((c) => c.id === recheck.concept)!.name}</strong>. Your other answers are kept.
+            </p>
+          </div>
+        )}
+        {!recheck && demo && (
           <div className="demo-banner" role="note">
             <p>
               {autoplay ? 'Demo running: ' : 'Demo paused: '}a simulated student who never learned{' '}
@@ -111,12 +167,17 @@ export function Quiz({ course, onFinish, demo }: Props) {
                 Pause and answer yourself
               </button>
             )}
+            <button className="btn-text" onClick={skip}>
+              Skip to the diagnosis
+            </button>
           </div>
         )}
         <div className="quiz-status">
           <span className="quiz-count">
             Question <span className="mono">{n}</span>
-            <span className="quiz-count-max"> of at most {DEFAULT_POLICY.maxQuestions}</span>
+            <span className="quiz-count-max">
+              {recheck ? ` of ${poolIds.size}` : ` of at most ${DEFAULT_POLICY.maxQuestions}`}
+            </span>
           </span>
           <span className="certainty" title="How much of the initial uncertainty has been resolved">
             <span className="certainty-label">Diagnosis certainty</span>
@@ -128,8 +189,8 @@ export function Quiz({ course, onFinish, demo }: Props) {
         </div>
 
         <p className="quiz-why">
-          Tests <strong>{conceptNames.join(' + ')}</strong>. Chosen because it is the most informative question right
-          now (<span className="mono">{current.gain.toFixed(2)}</span> bits).
+          Tests <strong>{conceptNames.join(' + ')}</strong>. Chosen because its answer will tell RootCause the most about
+          you right now (<span className="mono">{current.gain.toFixed(2)}</span> bits).
         </p>
 
         <h1 id="q-prompt" className="quiz-prompt" key={q.id}>
@@ -190,7 +251,7 @@ export function Quiz({ course, onFinish, demo }: Props) {
               <button ref={nextRef} className="btn btn-primary" onClick={next}>
                 {done ? 'See my diagnosis' : 'Next question'} <span className="kbd">Enter</span>
               </button>
-              {!done && history.length >= 3 && (
+              {!done && !recheck && history.length >= 3 && (
                 <button className="btn-text" onClick={() => onFinish(model, history)}>
                   Finish early
                 </button>

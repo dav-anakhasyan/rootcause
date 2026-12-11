@@ -25,9 +25,11 @@ interface Props {
   courses: Course[]
   onStart: (course?: Course) => void
   onDemo: () => void
+  /** The last saved diagnosis, if any. */
+  last?: { title: string; questions: number }
 }
 
-export function Landing({ course, courses, onStart, onDemo }: Props) {
+export function Landing({ course, courses, onStart, onDemo, last }: Props) {
   const ex = useMemo(() => exampleDiagnosis(course), [course])
   const acc = evaluation.scenarios.matched.accuracy
   const at10 = { ours: acc['bayes-adaptive'][9], base: acc['most-missed'][9] }
@@ -65,6 +67,11 @@ export function Landing({ course, courses, onStart, onDemo }: Props) {
             </button>
             <p className="hero-meta">About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds.</p>
           </div>
+          {last && (
+            <p className="hero-last">
+              Your last diagnosis: {last.title} · {last.questions} questions. <a href="#report">Open it</a>
+            </p>
+          )}
         </div>
         <div className="hero-graph" aria-label="Example diagnosis">
           <p className="hero-graph-note">

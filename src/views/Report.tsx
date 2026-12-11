@@ -22,10 +22,13 @@ interface Props {
   model: DiagnosticModel
   history: Answer[]
   onRestart: () => void
+  /** Start a re-check quiz on one root gap; `before` is how sure we were it was a gap. */
+  onRecheck: (concept: string, before: number) => void
   demo?: boolean
+  recheck?: { concept: string; before: number }
 }
 
-export function Report({ model, history, onRestart, demo }: Props) {
+export function Report({ model, history, onRestart, onRecheck, demo, recheck }: Props) {
   const { course } = model
   const d = useMemo(() => diagnose(model), [model])
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
@@ -36,6 +39,9 @@ export function Report({ model, history, onRestart, demo }: Props) {
   const root = d.rootGaps
   const allGood = root.length === 0 && d.blocked.length === 0
   const hasDownstream = root.some((id) => d.evidence[id].downstreamWrong > 0)
+  const canRecheck = (id: string) => course.questions.some((q) => q.concepts.includes(id))
+  const canCheck = root.length > 0 && canRecheck(root[0])
+  const described = new Set<string>()
 
   return (
     <div className="report">
@@ -52,6 +58,15 @@ export function Report({ model, history, onRestart, demo }: Props) {
           </p>
         ))}
       <section className="report-head">
+        {recheck && (
+          <p className="report-recheck">
+            Re-check of {name(recheck.concept)}: {pct(recheck.before)} sure it was a gap before,{' '}
+            {pct(d.rootGapProbability[recheck.concept])} now.{' '}
+            {d.rootGapProbability[recheck.concept] < 0.3
+              ? 'Looks fixed. Move to the next step of your plan.'
+              : 'Still a gap. Go through the summary and example again, then re-check.'}
+          </p>
+        )}
         <p className="report-kicker">
           Your diagnosis · {history.length} questions, {wrong} wrong
         </p>
@@ -96,8 +111,14 @@ export function Report({ model, history, onRestart, demo }: Props) {
             e.directAsked > 0 && e.directWrong > 0
               ? `You missed ${e.directWrong} of ${e.directAsked} question${e.directAsked > 1 ? 's' : ''} on ${name(id)} itself. `
               : ''
+          // Gaps that share the same downstream topics would repeat the same sentence.
+          const key = e.downstreamConcepts.join('|')
+          const repeated = e.downstreamWrong > 0 && described.has(key)
+          if (e.downstreamWrong > 0) described.add(key)
           const downstream =
-            e.downstreamWrong > 0
+            repeated
+              ? `The same wrong answers also depend on ${name(id)}.`
+              : e.downstreamWrong > 0
               ? `Your ${e.downstreamWrong} wrong answer${e.downstreamWrong > 1 ? 's' : ''} on ${short(
                   e.downstreamConcepts.map(name),
                 )} also point here: ${
@@ -167,6 +188,11 @@ export function Report({ model, history, onRestart, demo }: Props) {
                     <span className="path-example-label">Example</span>
                     <MathText text={c.example} />
                   </p>
+                  {isRoot && canRecheck(id) && (
+                    <button className="btn-text" onClick={() => onRecheck(id, d.rootGapProbability[id])}>
+                      I've studied this. Check me again
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -213,7 +239,12 @@ export function Report({ model, history, onRestart, demo }: Props) {
       </section>
 
       <div className="report-actions">
-        <button className="btn btn-primary" onClick={onRestart}>
+        {canCheck && (
+          <button className="btn btn-primary" onClick={() => onRecheck(root[0], d.rootGapProbability[root[0]])}>
+            Check me again on {name(root[0])}
+          </button>
+        )}
+        <button className={`btn ${canCheck ? 'btn-quiet' : 'btn-primary'}`} onClick={onRestart}>
           Retake the diagnostic
         </button>
         <button className="btn btn-quiet" onClick={() => print()}>

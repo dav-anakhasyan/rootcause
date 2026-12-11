@@ -11,7 +11,14 @@ const STAGES = ['Reading your notes', 'Mapping what depends on what', 'Writing d
 type State = { kind: 'idle' } | { kind: 'loading'; stage: number } | { kind: 'error'; message: string } | { kind: 'ready'; course: Course }
 
 export function Notes({ onStart }: { onStart: (course: Course) => void }) {
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(() => {
+    try {
+      return sessionStorage.getItem('rootcause:notes') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [undoText, setUndoText] = useState<string | null>(null)
   const [state, setState] = useState<State>({ kind: 'idle' })
   const abort = useRef<AbortController | null>(null)
   const [attachment, setAttachment] = useState<Attachment | null>(null)
@@ -21,6 +28,14 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => abort.current?.abort(), [])
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('rootcause:notes', notes)
+    } catch {
+      // Storage blocked: the draft just does not survive a reload.
+    }
+  }, [notes])
 
   useEffect(() => {
     if (state.kind !== 'loading') return
@@ -143,9 +158,28 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
             <button className="btn btn-quiet btn-sm" onClick={() => fileInput.current?.click()} disabled={loading}>
               Upload a file
             </button>
-            <button className="btn-text" onClick={() => setNotes(SAMPLE_NOTES)} disabled={loading}>
+            <button
+              className="btn-text"
+              onClick={() => {
+                if (notes.trim() !== '' && notes !== SAMPLE_NOTES) setUndoText(notes)
+                setNotes(SAMPLE_NOTES)
+              }}
+              disabled={loading}
+            >
               Use sample notes (probability)
             </button>
+            {undoText !== null && (
+              <button
+                className="btn-text"
+                onClick={() => {
+                  setNotes(undoText)
+                  setUndoText(null)
+                }}
+                disabled={loading}
+              >
+                Undo
+              </button>
+            )}
           </div>
           <input
             ref={fileInput}
@@ -183,7 +217,10 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
           id="notes-input"
           className="notes-input"
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value)
+            setUndoText(null)
+          }}
           placeholder="Paste at least a few paragraphs, or drop a file here: PDF, .docx, .pptx, text, or a photo of your notes."
           disabled={loading}
           rows={14}
