@@ -4,9 +4,9 @@ import { createRateLimiter } from '../server/rateLimit.js'
 
 const MAX_BODY_BYTES = 10_000
 const limits = {
-  create: createRateLimiter({ limit: 10, windowMs: 60 * 60_000 }),
-  submit: createRateLimiter({ limit: 30, windowMs: 10 * 60_000 }),
-  read: createRateLimiter({ limit: 120, windowMs: 10 * 60_000 }),
+  create: createRateLimiter({ limit: 30, windowMs: 10 * 60_000 }),
+  submit: createRateLimiter({ limit: 300, windowMs: 10 * 60_000 }),
+  read: createRateLimiter({ limit: 600, windowMs: 10 * 60_000 }),
 }
 
 function json(body: unknown, status = 200): Response {
@@ -55,7 +55,7 @@ export async function POST(request: Request): Promise<Response> {
   const verdict = limiter(ip)
   if (!verdict.ok)
     return Response.json(
-      { error: 'Too many requests. Try again in a few minutes.' },
+      { error: 'Too many requests from this network. Try again in a few minutes.' },
       { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSec), 'Cache-Control': 'no-store' } },
     )
 

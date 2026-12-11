@@ -198,6 +198,7 @@ function MainApp() {
             last={lastSummary()}
             joinCode={view.joinCode}
             onHome={home}
+            onLeaveClass={leaveClass}
             onStart={(c) => start(c)}
             onDemo={() => start(course, true)}
             onJoin={(id) => {

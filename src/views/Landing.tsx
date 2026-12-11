@@ -3,7 +3,7 @@ import { ConceptGraph } from '../components/ConceptGraph'
 import { DiagnosticModel } from '../engine/model'
 import { stopReason } from '../engine/diagnosis'
 import type { Course } from '../engine/types'
-import { classInfo, normalizeCode, saveJoin } from '../lib/classApi'
+import { classInfo, normalizeCode, readJoin, saveJoin } from '../lib/classApi'
 import evaluation from '../data/evaluation.json'
 
 /** A worked example: a student who never really learned determinants. */
@@ -34,12 +34,15 @@ interface Props {
   onJoin: (courseId: string) => void
   /** Back to the normal landing page. */
   onHome: () => void
+  /** Clears the student's class join for the whole app. */
+  onLeaveClass: () => void
 }
 
-export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJoin, onHome }: Props) {
+export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJoin, onHome, onLeaveClass }: Props) {
   const ex = useMemo(() => exampleDiagnosis(course), [course])
   const acc = evaluation.scenarios.matched.accuracy
   const at10 = { ours: acc['bayes-adaptive'][9], base: acc['most-missed'][9] }
+  const [activeJoin, setActiveJoin] = useState(readJoin)
   const [codeText, setCodeText] = useState(joinCode ?? '')
   const [studentName, setStudentName] = useState('')
   const [joinError, setJoinError] = useState('')
@@ -200,8 +203,28 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
     )
   }
 
+  function leaveClass() {
+    onLeaveClass()
+    setActiveJoin(null)
+  }
+
   return (
     <div className="landing">
+      {activeJoin && (
+        <div className="demo-banner join-active" role="status">
+          <span>
+            You're in class <strong>{activeJoin.className}</strong> as {activeJoin.name}.
+          </span>
+          <span className="join-active-actions">
+            <button className="btn btn-primary btn-sm" onClick={() => onJoin(activeJoin.course)}>
+              Start the test
+            </button>
+            <button className="btn-text" onClick={leaveClass}>
+              Leave class
+            </button>
+          </span>
+        </div>
+      )}
       <section className="hero">
         <div className="hero-copy">
           <h1 className="display">

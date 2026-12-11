@@ -798,6 +798,12 @@ main {
   color: var(--pen-strong);
   font-weight: 500;
 }
+.join-active-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
 @media (hover: none) and (pointer: coarse) {
   .kbd,
   .quiz-hint {
