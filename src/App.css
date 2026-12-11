@@ -684,3 +684,139 @@ main {
 .hero-actions + .hero-meta {
   margin-top: -0.5rem;
 }
+
+/* Notes */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding-top: clamp(2rem, 5vw, 3.5rem);
+  max-width: 860px;
+}
+.notes-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.notes-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.notes-label {
+  font-weight: 600;
+}
+.notes-input {
+  width: 100%;
+  min-height: 18rem;
+  resize: vertical;
+  padding: 0.9rem 1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  transition: border-color 160ms var(--ease);
+}
+.notes-input::placeholder {
+  color: var(--ink-2);
+}
+.notes-input:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+.notes-input:focus {
+  outline: 2px solid var(--pen);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.notes-input:disabled {
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.notes-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.notes-count {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.notes-count.is-error {
+  color: var(--pen-strong);
+}
+.stages {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background: var(--panel);
+  border-radius: var(--r-md);
+  font-size: 0.925rem;
+}
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink-3);
+}
+.stages li::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+.stages li.is-done {
+  color: var(--ink-2);
+}
+.stages li.is-done::before {
+  background: var(--known);
+  border-color: var(--known);
+}
+.stages li.is-now {
+  color: var(--ink);
+  font-weight: 500;
+}
+.stages li.is-now::before {
+  border-color: var(--pen);
+  animation: pulse 1.2s var(--ease) infinite alternate;
+}
+.stages li.stages-note {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.stages li.stages-note::before {
+  display: none;
+}
+@keyframes pulse {
+  to {
+    background: var(--pen);
+  }
+}
+.notes-error {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--pen-line);
+  background: var(--pen-soft);
+  border-radius: var(--r-sm);
+  color: var(--pen-strong);
+}
+.notes-privacy {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}

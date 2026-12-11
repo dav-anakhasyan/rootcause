@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react'
 import { linearAlgebra } from './courses/linearAlgebra'
 import type { DiagnosticModel } from './engine/model'
+import type { Course } from './engine/types'
 import { Landing } from './views/Landing'
 import { Quiz, type Answer } from './views/Quiz'
 import { Report } from './views/Report'
 import { HowItWorks } from './views/HowItWorks'
+import { Notes } from './views/Notes'
 import './App.css'
 
 type View =
   | { name: 'landing' }
-  | { name: 'quiz'; key: number; demo?: boolean }
+  | { name: 'quiz'; key: number; course: Course; demo?: boolean }
   | { name: 'report'; model: DiagnosticModel; history: Answer[] }
   | { name: 'how' }
+  | { name: 'notes' }
 
 const course = linearAlgebra
 /** Demo student: never learned determinants, so everything built on them fails too. */
 const DEMO = { missing: ['det', 'inverse', 'eigen', 'diag'] }
 
 function viewFromHash(): View {
-  return location.hash === '#how' ? { name: 'how' } : { name: 'landing' }
+  if (location.hash === '#how') return { name: 'how' }
+  if (location.hash === '#notes') return { name: 'notes' }
+  return { name: 'landing' }
 }
 
 export default function App() {
@@ -39,12 +44,14 @@ export default function App() {
           ? 'Your diagnosis · RootCause'
           : view.name === 'how'
             ? 'How it works · RootCause'
-            : 'RootCause: find the gap behind your mistakes'
+            : view.name === 'notes'
+              ? 'Your notes · RootCause'
+              : 'RootCause: find the gap behind your mistakes'
   }, [view])
 
-  const start = (demo = false) => {
+  const start = (c: Course = course, demo = false) => {
     if (location.hash) history.pushState(null, '', location.pathname)
-    setView({ name: 'quiz', key: Date.now(), demo })
+    setView({ name: 'quiz', key: Date.now(), course: c, demo })
   }
   const home = () => {
     if (location.hash) history.pushState(null, '', location.pathname)
@@ -59,6 +66,9 @@ export default function App() {
           <span>RootCause</span>
         </button>
         <nav className="topnav" aria-label="Main">
+          <a href="#notes" aria-current={view.name === 'notes' ? 'page' : undefined}>
+            Your notes
+          </a>
           <a href="#how" aria-current={view.name === 'how' ? 'page' : undefined}>
             How it works
           </a>
@@ -71,17 +81,18 @@ export default function App() {
       </header>
 
       <main id="main">
-        {view.name === 'landing' && <Landing course={course} onStart={() => start()} onDemo={() => start(true)} />}
+        {view.name === 'landing' && <Landing course={course} onStart={() => start()} onDemo={() => start(course, true)} />}
         {view.name === 'quiz' && (
           <Quiz
             key={view.key}
-            course={course}
+            course={view.course}
             demo={view.demo ? DEMO : undefined}
             onFinish={(model, history) => setView({ name: 'report', model, history })}
           />
         )}
-        {view.name === 'report' && <Report model={view.model} history={view.history} onRestart={() => start()} />}
+        {view.name === 'report' && <Report model={view.model} history={view.history} onRestart={() => start(view.model.course)} />}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
+        {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}
       </main>
 
       <footer className="footer">

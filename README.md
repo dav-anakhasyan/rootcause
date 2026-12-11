@@ -1,32 +1,75 @@
-# React + TypeScript + Vite
+# RootCause — find the gap behind your mistakes
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+> You keep missing eigenvalue questions. The problem might be determinants.
 
-Currently, two official plugins are available:
+RootCause is a 5-minute adaptive diagnostic. It asks about ten questions, each chosen to be the most informative one at that moment, and uses **exact Bayesian inference over a prerequisite graph** to name the concept that is actually broken — not just the topic you got wrong most often — then gives you a study path in the order that unblocks the most.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Built for **Ryze Hacks 2026 · AI in Education**.
 
-## React Compiler
+## Why
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Most quiz apps report "the topic with the most wrong answers". That is a symptom. If you never learned determinants, you will also fail inverses, eigenvalues and diagonalization, and "most wrong" will usually point at one of those. RootCause models *why* answers are wrong.
 
-## Expanding the Oxlint configuration
+## How it works
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+| Step | What happens |
+|---|---|
+| **Prior** | A Bayesian network over binary mastery variables, shaped by the prerequisite DAG: you rarely master a concept without its prerequisites. |
+| **Likelihood** | DINA model from psychometrics: a student who knows all required concepts answers correctly with probability 1 − slip; otherwise they guess. |
+| **Inference** | Exact posterior over all 2ⁿ knowledge states (4096 for 12 concepts), in the browser, in milliseconds. |
+| **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
+| **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
+| **Your notes** | Claude (Opus 5.5, structured outputs) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. |
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+Full derivation with formulas: the **How it works** page in the app.
+
+## Results (simulated students)
+
+1,000 simulated students with known hidden gaps; metric = share whose top suspect is a true root gap.
+
+| Strategy | after 5 Qs | after 10 Qs | after 15 Qs |
+|---|---|---|---|
+| **RootCause** (Bayesian + adaptive) | **64 %** | **77 %** | **83 %** |
+| Bayesian, random question order | 46 % | 58 % | 67 % |
+| Baseline: most-wrong topic | 27 % | 29 % | 29 % |
+
+Stress test (students noisier than the model assumes): 57 % vs 30 % after 10 questions.
+Reproduce: `npm run evaluate` (deterministic seed).
+
+**Limitations.** Simulated, not real, students; slip/guess/prerequisite parameters are set by hand (they could be fitted with EM from response logs); exact inference is limited to ~16 concepts.
+
+## Run locally
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm test             # engine + validation tests
+npm run evaluate     # re-run the simulation experiment
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The "your notes" feature needs an Anthropic API key in `.env.local`:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Everything else (demo course, quiz, diagnosis, evaluation) runs fully client-side with no key.
+
+## Project structure
+
+```
+src/engine/        model.ts (exact inference, information gain), diagnosis.ts (root causes,
+                   study path, stopping rule), simulate.ts (simulated students, baselines),
+                   normalizeCourse.ts (validates LLM output)
+src/courses/       hand-written linear algebra course (12 concepts, 36 questions)
+src/views/         Landing, Quiz, Report, Notes, HowItWorks
+src/components/    ConceptGraph (layered DAG layout), AccuracyChart, MathText (KaTeX)
+server/, api/      Claude call (Vercel function; served by Vite in dev)
+scripts/evaluate.ts
+```
+
+Stack: React + TypeScript + Vite, KaTeX, Vitest, Anthropic TypeScript SDK. No UI framework, no chart library: the graph layout and chart are hand-written SVG.
+
+## Built with
+
+Built during the hackathon (Dec 10–17, 2026) by David Anakhasyan, using Claude Code as an AI pair programmer.

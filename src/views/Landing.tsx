@@ -45,7 +45,10 @@ export function Landing({ course, onStart, onDemo }: { course: Course; onStart: 
               Watch a demo student
             </button>
           </div>
-          <p className="hero-meta">About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds.</p>
+          <p className="hero-meta">
+            About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds. Studying something
+            else? <a href="#notes">Build a diagnostic from your own notes</a>.
+          </p>
         </div>
         <div className="hero-graph" aria-label="Example diagnosis">
           <p className="hero-graph-note">
