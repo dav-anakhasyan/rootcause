@@ -288,7 +288,9 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
       )}
 
       {cls ? (
-        <ClassSummaryView course={course} cls={cls} simulated={false} headingLevel="h2" studentsOpen />
+        <div className="class-summary">
+          <ClassSummaryView course={course} cls={cls} simulated={false} headingLevel="h2" studentsOpen />
+        </div>
       ) : (
         list && (
           <p className="section-lede">

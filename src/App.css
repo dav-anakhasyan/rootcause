@@ -1345,6 +1345,11 @@ main {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
+.class-summary {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
 .share-code {
   font-family: var(--font-mono);
   width: 100%;
