@@ -116,13 +116,13 @@ export function ConceptGraph({ course, mastery, rootGapProbability, focus = [], 
       <figcaption className="cg-legend">
         {caption && <span className="cg-caption">{caption}</span>}
         <span className="cg-key">
-          <i className="sw is-root" /> Root cause
+          <i className="sw is-root" /> The gap to fix first
         </span>
         <span className="cg-key">
-          <i className="sw is-blocked" /> Blocked gap
+          <i className="sw is-blocked" /> Hard because of that gap
         </span>
         <span className="cg-key">
-          <i className="sw is-known" /> Known
+          <i className="sw is-known" /> You know this
         </span>
         <span className="cg-key">
           <i className="sw is-unsure" /> Not sure yet

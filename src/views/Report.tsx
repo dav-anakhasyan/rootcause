@@ -22,9 +22,10 @@ interface Props {
   model: DiagnosticModel
   history: Answer[]
   onRestart: () => void
+  demo?: boolean
 }
 
-export function Report({ model, history, onRestart }: Props) {
+export function Report({ model, history, onRestart, demo }: Props) {
   const { course } = model
   const d = useMemo(() => diagnose(model), [model])
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
@@ -34,43 +35,86 @@ export function Report({ model, history, onRestart }: Props) {
 
   const root = d.rootGaps
   const allGood = root.length === 0 && d.blocked.length === 0
+  const hasDownstream = root.some((id) => d.evidence[id].downstreamWrong > 0)
 
   return (
     <div className="report">
+      {demo &&
+        (byId.has('det') ? (
+          <p className="report-demo">
+            <strong>Demo.</strong> This is the report for a simulated student who never learned{' '}
+            {name('det')}. The questions were answered for them automatically. Start the diagnostic to get your own.
+          </p>
+        ) : (
+          <p className="report-demo">
+            <strong>Demo.</strong> This is the report for a simulated student. The questions were answered for them
+            automatically. Start the diagnostic to get your own.
+          </p>
+        ))}
       <section className="report-head">
         <p className="report-kicker">
-          Your diagnosis · {history.length} answers, {wrong} wrong
+          Your diagnosis · {history.length} questions, {wrong} wrong
         </p>
         {allGood ? (
           <h1 className="display">No gaps found. You look solid across all {course.concepts.length} concepts.</h1>
         ) : root.length > 0 ? (
           <h1 className="display">
-            {root.length === 1 ? 'Your root cause is ' : 'Your root causes are '}
-            <em>{list(root.map(name))}</em>.
+            {root.length === 1 ? (
+              <>
+                Your mistakes come from one gap: <em>{name(root[0])}</em>.
+              </>
+            ) : (
+              <>
+                Your mistakes come from {root.length} gaps: <em>{list(root.map(name))}</em>.
+              </>
+            )}
           </h1>
         ) : (
           <h1 className="display">Some gaps, but no single clear cause yet.</h1>
         )}
 
+        {root.length > 0 && (
+          <p className="report-lede">
+            {hasDownstream ? (
+              <>
+                Learn {root.length === 1 ? 'this topic' : 'these topics'} first. The other topics you got wrong build on{' '}
+                {root.length === 1 ? 'it' : 'them'}, so they should get easier once {root.length === 1 ? 'it is' : 'they are'}{' '}
+                fixed.
+              </>
+            ) : (
+              <>
+                Learn {root.length === 1 ? 'this topic' : 'these topics'} first: the rest of your map looks solid.
+              </>
+            )}
+          </p>
+        )}
+
         {root.map((id) => {
           const e = d.evidence[id]
+          const p = d.rootGapProbability[id]
+          const direct =
+            e.directAsked > 0 && e.directWrong > 0
+              ? `You missed ${e.directWrong} of ${e.directAsked} question${e.directAsked > 1 ? 's' : ''} on ${name(id)} itself. `
+              : ''
+          const downstream =
+            e.downstreamWrong > 0
+              ? `Your ${e.downstreamWrong} wrong answer${e.downstreamWrong > 1 ? 's' : ''} on ${short(
+                  e.downstreamConcepts.map(name),
+                )} also point here: ${
+                  e.downstreamConcepts.length > 1 ? 'those topics need' : 'that topic needs'
+                } ${name(id)}, so a gap in ${name(id)} makes ${e.downstreamConcepts.length > 1 ? 'them' : 'it'} hard too.`
+              : ''
           return (
             <p key={id} className="report-evidence">
-              <span className="prob mono">{pct(d.rootGapProbability[id])}</span>{' '}
-              <span>
-                probability that <strong>{name(id)}</strong> is a root gap.{' '}
-                {e.directAsked > 0 &&
-                  `You missed ${e.directWrong} of ${e.directAsked} question${e.directAsked > 1 ? 's' : ''} on it directly. `}
-                {e.downstreamWrong > 0 &&
-                  `${e.downstreamWrong} more wrong answer${e.downstreamWrong > 1 ? 's' : ''} on ${short(
-                    e.downstreamConcepts.map(name),
-                  )} ${e.downstreamWrong > 1 ? 'trace' : 'traces'} back to it, because ${
-                    e.downstreamConcepts.length > 1 ? 'those concepts build' : 'that concept builds'
-                  } on ${name(id)}.`}
-              </span>
+              <span className="prob mono">{pct(p)}</span> <span>sure. {direct}{downstream}</span>
             </p>
           )
         })}
+        {root.length > 0 && (
+          <p className="report-note">
+            "Sure" is how confident RootCause is, based on all your answers, that this is the gap behind your mistakes.
+          </p>
+        )}
         {!allGood && root.length === 0 && (
           <p className="report-evidence">
             The answers point to weak spots but don't separate cause from symptom. Answer a few more questions for a
@@ -80,11 +124,12 @@ export function Report({ model, history, onRestart }: Props) {
       </section>
 
       <section className="report-graph" aria-label="Your prerequisite map">
+        <h2 className="section-title">Your map of topics</h2>
         <ConceptGraph
           course={course}
           mastery={d.mastery}
           rootGapProbability={d.rootGapProbability}
-          caption="Foundations at the bottom. Percentages are the estimated probability that you know each concept."
+          caption="Each box is a topic. Basics are at the bottom; an arrow points to a topic that builds on it. The % is how likely it is that you already know the topic."
         />
       </section>
 
@@ -94,7 +139,9 @@ export function Report({ model, history, onRestart }: Props) {
             Study in this order
           </h2>
           <p className="section-lede">
-            Fix the cause first; the {d.path.length > 1 ? 'concepts after it' : 'rest'} often get easier on their own.
+            {d.path.length === 1
+              ? 'Start here. This is the one topic to fix.'
+              : 'Start at 1. Each step needs the ones before it, so this order is the fastest way to fix your mistakes.'}
           </p>
           <ol className="path-list">
             {d.path.map((id) => {
@@ -107,9 +154,9 @@ export function Report({ model, history, onRestart }: Props) {
                     <h3>{c.name}</h3>
                     <span className={`chip ${isRoot ? 'chip-pen' : 'chip-blocked'}`}>
                       {isRoot
-                        ? 'Root cause'
+                        ? 'Start here'
                         : missingPrereqs.length
-                          ? `Waits on ${list(missingPrereqs.map(name))}`
+                          ? `After ${list(missingPrereqs.map(name))}`
                           : 'Gap'}
                     </span>
                   </div>

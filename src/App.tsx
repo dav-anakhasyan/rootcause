@@ -15,7 +15,7 @@ import './App.css'
 type View =
   | { name: 'landing' }
   | { name: 'quiz'; key: number; course: Course; demo?: boolean }
-  | { name: 'report'; model: DiagnosticModel; history: Answer[] }
+  | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean }
   | { name: 'how' }
   | { name: 'notes' }
   | { name: 'class' }
@@ -108,10 +108,12 @@ function MainApp() {
             key={view.key}
             course={view.course}
             demo={view.demo ? DEMO : undefined}
-            onFinish={(model, history) => setView({ name: 'report', model, history })}
+            onFinish={(model, history) => setView({ name: 'report', model, history, demo: view.demo })}
           />
         )}
-        {view.name === 'report' && <Report model={view.model} history={view.history} onRestart={() => start(view.model.course)} />}
+        {view.name === 'report' && (
+          <Report model={view.model} history={view.history} demo={view.demo} onRestart={() => start(view.model.course)} />
+        )}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
         {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}
         {view.name === 'class' && <ClassView courses={CLASSES} onStart={(c) => start(c)} />}
