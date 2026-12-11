@@ -3,6 +3,9 @@
   "functions": {
     "api/generate-course.ts": {
       "maxDuration": 300
+    },
+    "api/classes.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [

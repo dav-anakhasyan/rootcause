@@ -19,9 +19,42 @@ function short(names: string[]): string {
   return `${names.slice(0, 2).join(', ')} and ${names.length - 2} other concepts`
 }
 
+/** The automatic send of a result to a joined class. */
+export interface SubmitState {
+  status: 'sending' | 'ok' | 'error'
+  className: string
+  studentCode: string
+  error?: string
+}
+
+function SubmitLine({ submission, onRetry }: { submission: SubmitState; onRetry?: () => void }) {
+  if (submission.status === 'error') {
+    return (
+      <div className="share-sent">
+        <p role="alert" className="notes-error">
+          {submission.error}
+        </p>
+        <button className="btn btn-quiet btn-sm" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    )
+  }
+  return (
+    <p role="status" className="share-status">
+      {submission.status === 'ok'
+        ? `Sent to ${submission.className}. Your teacher can see it now.`
+        : `Sending your result to ${submission.className}…`}
+    </p>
+  )
+}
+
 interface Props {
   model: DiagnosticModel
   history: Answer[]
+  /** The automatic send to a joined class, if this diagnostic was taken in one. */
+  submission?: SubmitState | null
+  onRetrySubmit?: () => void
   onRestart: () => void
   /** Start a re-check quiz on one root gap; `before` is how sure we were it was a gap. */
   onRecheck: (concept: string, before: number) => void
@@ -31,7 +64,7 @@ interface Props {
   teacherCode?: boolean
 }
 
-export function Report({ model, history, onRestart, onRecheck, demo, recheck, teacherCode }: Props) {
+export function Report({ model, history, onRestart, onRecheck, demo, recheck, teacherCode, submission, onRetrySubmit }: Props) {
   const { course } = model
   const d = useMemo(() => diagnose(model), [model])
   const [studentName, setStudentName] = useState('')
@@ -48,6 +81,60 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
   const canRecheck = (id: string) => course.questions.some((q) => q.concepts.includes(id))
   const canCheck = root.length > 0 && canRecheck(root[0])
   const described = new Set<string>()
+
+  const manual = (
+    <>
+      <p className="section-lede">
+        Your teacher pastes this code on the For teachers page and sees the whole class. Nothing is uploaded.
+      </p>
+      <div className="share-row">
+        <div className="share-field">
+          <label htmlFor="share-name">Your name</label>
+          <input
+            id="share-name"
+            maxLength={40}
+            placeholder="e.g. Ana"
+            value={studentName}
+            onChange={(e) => setStudentName(e.target.value)}
+          />
+        </div>
+        <button
+          className="btn btn-quiet"
+          disabled={!studentName.trim()}
+          onClick={async () => {
+            const text = encodeStudentCode(
+              course,
+              studentName,
+              history.map((h) => ({ questionId: h.questionId, correct: h.correct })),
+            )
+            setCode(text)
+            try {
+              await navigator.clipboard.writeText(text)
+              setStatus('Copied. Send it to your teacher.')
+            } catch {
+              setStatus('Copy it by hand:')
+            }
+          }}
+        >
+          Copy code for my teacher
+        </button>
+      </div>
+      {code && (
+        <input
+          className="share-code"
+          readOnly
+          aria-label="Your code"
+          value={code}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+      {status && (
+        <p role="status" className="share-status">
+          {status}
+        </p>
+      )}
+    </>
+  )
 
   return (
     <div className="report">
@@ -76,6 +163,20 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
         <p className="report-kicker">
           Your diagnosis · {history.length} questions, {wrong} wrong
         </p>
+        {submission && (
+          <p className={`report-submit${submission.status === 'error' ? ' report-submit-error' : ''}`}>
+            {submission.status === 'ok' && `✓ Sent to ${submission.className}`}
+            {submission.status === 'sending' && `Sending to ${submission.className}…`}
+            {submission.status === 'error' && (
+              <>
+                Not sent to {submission.className}.{' '}
+                <button className="btn-text" onClick={onRetrySubmit}>
+                  Try again
+                </button>
+              </>
+            )}
+          </p>
+        )}
         {allGood ? (
           <h1 className="display">No gaps found. You look solid across all {course.concepts.length} concepts.</h1>
         ) : root.length > 0 ? (
@@ -211,54 +312,14 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
           <h2 id="share-h" className="section-title">
             Send your result to your teacher
           </h2>
-          <p className="section-lede">
-            Your teacher pastes this code on the For teachers page and sees the whole class. Nothing is uploaded.
-          </p>
-          <div className="share-row">
-            <div className="share-field">
-              <label htmlFor="share-name">Your name</label>
-              <input
-                id="share-name"
-                maxLength={40}
-                placeholder="e.g. Ana"
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-              />
-            </div>
-            <button
-              className="btn btn-quiet"
-              disabled={!studentName.trim()}
-              onClick={async () => {
-                const text = encodeStudentCode(
-                  course,
-                  studentName,
-                  history.map((h) => ({ questionId: h.questionId, correct: h.correct })),
-                )
-                setCode(text)
-                try {
-                  await navigator.clipboard.writeText(text)
-                  setStatus('Copied. Send it to your teacher.')
-                } catch {
-                  setStatus('Copy it by hand:')
-                }
-              }}
-            >
-              Copy code for my teacher
-            </button>
-          </div>
-          {code && (
-            <input
-              className="share-code"
-              readOnly
-              aria-label="Your code"
-              value={code}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-          )}
-          {status && (
-            <p role="status" className="share-status">
-              {status}
-            </p>
+          {submission && <SubmitLine submission={submission} onRetry={onRetrySubmit} />}
+          {submission ? (
+            <details className="share-more">
+              <summary>No class code? Copy a code instead</summary>
+              {manual}
+            </details>
+          ) : (
+            manual
           )}
         </section>
       )}

@@ -4,6 +4,7 @@ import { MathText } from '../components/MathText'
 import { DEFAULT_POLICY, stopReason } from '../engine/diagnosis'
 import { DiagnosticModel } from '../engine/model'
 import type { Course, Question } from '../engine/types'
+import type { JoinInfo } from '../lib/classApi'
 
 export interface Answer {
   questionId: string
@@ -21,9 +22,12 @@ interface Props {
   demo?: { missing: string[] }
   /** Re-test one concept only; answers on other concepts are kept from `prior`. */
   recheck?: { concept: string; prior: Answer[]; before: number }
+  /** The class this diagnostic is for; the result goes to the teacher when it finishes. */
+  join?: JoinInfo
+  onLeave?: () => void
 }
 
-export function Quiz({ course, onFinish, demo, recheck }: Props) {
+export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) {
   const [autoplay, setAutoplay] = useState(!!demo)
   // Recheck: the pool is every question on the concept; all other questions are off limits.
   const poolIds = useMemo(
@@ -147,6 +151,16 @@ export function Quiz({ course, onFinish, demo, recheck }: Props) {
   return (
     <div className="quiz">
       <section className="quiz-main" aria-labelledby="q-prompt">
+        {join && (
+          <div className="quiz-join">
+            <span>
+              For class {join.className} · {join.name}
+            </span>
+            <button className="btn-text" onClick={onLeave}>
+              Leave class
+            </button>
+          </div>
+        )}
         {recheck && (
           <div className="demo-banner" role="note">
             <p>

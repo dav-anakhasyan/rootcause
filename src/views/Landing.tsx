@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
 import { DiagnosticModel } from '../engine/model'
 import { stopReason } from '../engine/diagnosis'
 import type { Course } from '../engine/types'
+import { classInfo, normalizeCode, saveJoin } from '../lib/classApi'
 import evaluation from '../data/evaluation.json'
 
 /** A worked example: a student who never really learned determinants. */
@@ -27,12 +28,177 @@ interface Props {
   onDemo: () => void
   /** The last saved diagnosis, if any. */
   last?: { title: string; questions: number }
+  /** From an invite link (#join=CODE): prefill the class code and focus the name field. */
+  joinCode?: string
+  /** The student joined a class: start the diagnostic for that subject. */
+  onJoin: (courseId: string) => void
+  /** Back to the normal landing page. */
+  onHome: () => void
 }
 
-export function Landing({ course, courses, onStart, onDemo, last }: Props) {
+export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJoin, onHome }: Props) {
   const ex = useMemo(() => exampleDiagnosis(course), [course])
   const acc = evaluation.scenarios.matched.accuracy
   const at10 = { ours: acc['bayes-adaptive'][9], base: acc['most-missed'][9] }
+  const [codeText, setCodeText] = useState(joinCode ?? '')
+  const [studentName, setStudentName] = useState('')
+  const [joinError, setJoinError] = useState('')
+  const [joining, setJoining] = useState(false)
+  const [found, setFound] = useState<{ name: string; course: string } | null>(null)
+  const [finding, setFinding] = useState(Boolean(joinCode))
+  const [findError, setFindError] = useState('')
+
+  useEffect(() => {
+    if (!joinCode) return
+    let live = true
+    classInfo(joinCode).then(
+      (info) => {
+        if (!live) return
+        if (courses.some((c) => c.id === info.course)) setFound(info)
+        else setFindError("This class uses a subject this page doesn't have.")
+        setFinding(false)
+      },
+      (err: unknown) => {
+        if (!live) return
+        setFindError(err instanceof Error ? err.message : 'Could not find that class. Check the code.')
+        setFinding(false)
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [joinCode, courses])
+
+  async function join(e: FormEvent) {
+    e.preventDefault()
+    const code = normalizeCode(codeText)
+    const name = studentName.trim()
+    if (!code) {
+      setJoinError('Enter the class code from your teacher.')
+      return
+    }
+    if (!name) {
+      setJoinError('Enter your name.')
+      return
+    }
+    setJoining(true)
+    setJoinError('')
+    try {
+      const info = await classInfo(code)
+      if (!courses.some((c) => c.id === info.course)) throw new Error("This class uses a subject this page doesn't have.")
+      saveJoin({ code, name, className: info.name, course: info.course })
+      onJoin(info.course)
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+      setJoining(false)
+    }
+  }
+
+  function startTest(e: FormEvent) {
+    e.preventDefault()
+    const name = studentName.trim()
+    if (!found || !joinCode) return
+    if (!name) {
+      setJoinError('Enter your name.')
+      return
+    }
+    saveJoin({ code: normalizeCode(joinCode), name, className: found.name, course: found.course })
+    onJoin(found.course)
+  }
+
+  const joinForm = (
+    <form className="join-form" onSubmit={join} aria-labelledby="join-h">
+      <p id="join-h" className="hero-start-label">
+        Got a class code from your teacher?
+      </p>
+      <div className="share-row">
+        <div className="share-field">
+          <label htmlFor="join-code">Class code</label>
+          <input
+            id="join-code"
+            autoComplete="off"
+            placeholder="e.g. ABC-DEF"
+            value={codeText}
+            onChange={(e) => setCodeText(e.target.value)}
+          />
+        </div>
+        <div className="share-field">
+          <label htmlFor="join-name">Your name</label>
+          <input
+            id="join-name"
+            maxLength={40}
+            placeholder="e.g. Ana"
+            value={studentName}
+            onChange={(e) => setStudentName(e.target.value)}
+          />
+        </div>
+        <button className="btn btn-quiet" type="submit" disabled={joining}>
+          Join class
+        </button>
+      </div>
+      {joinError && (
+        <p role="alert" className="notes-error">
+          {joinError}
+        </p>
+      )}
+    </form>
+  )
+
+  // An invite link: the student lands on the join panel, not the marketing page.
+  if (joinCode) {
+    const subject = found ? (courses.find((c) => c.id === found.course)?.title ?? found.course) : ''
+    return (
+      <div className="landing">
+        <section className="join-panel">
+          {finding && (
+            <p role="status" className="join-status">
+              Finding your class…
+            </p>
+          )}
+          {found && (
+            <>
+              <h1 className="display">Join {found.name}</h1>
+              <p className="lede">{subject} · Your teacher sees your result after the test.</p>
+              <form className="join-form join-panel-form" onSubmit={startTest}>
+                <div className="share-row">
+                  <div className="share-field">
+                    <label htmlFor="join-name">Your name</label>
+                    <input
+                      id="join-name"
+                      autoFocus
+                      maxLength={40}
+                      placeholder="e.g. Ana"
+                      value={studentName}
+                      onChange={(e) => setStudentName(e.target.value)}
+                    />
+                  </div>
+                  <button className="btn btn-primary" type="submit">
+                    Start the test
+                  </button>
+                </div>
+                {joinError && (
+                  <p role="alert" className="notes-error">
+                    {joinError}
+                  </p>
+                )}
+              </form>
+            </>
+          )}
+          {findError && (
+            <>
+              <p role="alert" className="notes-error">
+                {findError}
+              </p>
+              {joinForm}
+            </>
+          )}
+          <button className="btn-text" onClick={onHome}>
+            Not a student? Go to the home page
+          </button>
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="landing">
@@ -60,6 +226,7 @@ export function Landing({ course, courses, onStart, onDemo, last }: Props) {
                 <span className="subject-chip-meta">Built from your own notes</span>
               </a>
             </div>
+            {joinForm}
           </div>
           <div className="hero-actions">
             <button className="btn btn-quiet" onClick={onDemo}>

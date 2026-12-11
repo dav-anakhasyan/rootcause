@@ -5,21 +5,23 @@ import { DiagnosticModel } from './engine/model'
 import type { Course } from './engine/types'
 import { Landing } from './views/Landing'
 import { Quiz, type Answer } from './views/Quiz'
-import { Report } from './views/Report'
+import { Report, type SubmitState } from './views/Report'
 import { HowItWorks } from './views/HowItWorks'
 import { Notes } from './views/Notes'
 import { Poster } from './views/Poster'
 import { ClassView } from './views/ClassView'
 import { LogoMark } from './components/LogoMark'
+import { encodeStudentCode } from './engine/studentCode'
+import { readJoin, saveJoin, submitResult, type JoinInfo } from './lib/classApi'
 import './App.css'
 
 type View =
-  | { name: 'landing' }
+  | { name: 'landing'; joinCode?: string }
   | { name: 'quiz'; key: number; course: Course; demo?: boolean; fromDemo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number } }
   | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
-  | { name: 'class' }
+  | { name: 'class'; teach?: { code: string; key: string } }
 
 const course = linearAlgebra
 const COURSES = [linearAlgebra, algebra]
@@ -70,11 +72,24 @@ function lastSummary(): { title: string; questions: number } | undefined {
   return saved ? { title: saved.course.title, questions: saved.history.length } : undefined
 }
 
+function unhash(s: string): string {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+
 function viewFromHash(): View {
   if (location.hash === '#how') return { name: 'how' }
   if (location.hash === '#notes') return { name: 'notes' }
   if (location.hash === '#class') return { name: 'class' }
   if (location.hash === '#report') return restoreReport() ?? { name: 'landing' }
+  const join = location.hash.match(/^#join=(.+)$/)
+  if (join) return { name: 'landing', joinCode: unhash(join[1]) }
+  // A new object each time, so the class view reacts to every teacher link.
+  const teach = location.hash.match(/^#teach=([^.]+)\.(.+)$/)
+  if (teach) return { name: 'class', teach: { code: teach[1], key: unhash(teach[2]) } }
   return { name: 'landing' }
 }
 
@@ -85,6 +100,8 @@ export default function App() {
 
 function MainApp() {
   const [view, setView] = useState<View>(viewFromHash)
+  const [join, setJoin] = useState<JoinInfo | null>(readJoin)
+  const [submission, setSubmission] = useState<SubmitState | null>(null)
 
   useEffect(() => {
     const onHash = () => setView(viewFromHash())
@@ -116,11 +133,35 @@ function MainApp() {
     if (location.hash) history.pushState(null, '', location.pathname)
     setView({ name: 'landing' })
   }
+  const send = (j: JoinInfo, studentCode: string) => {
+    const className = j.className
+    setSubmission({ status: 'sending', className, studentCode })
+    submitResult(j.code, j.name, studentCode).then(
+      () => setSubmission({ status: 'ok', className, studentCode }),
+      (err: unknown) =>
+        setSubmission({
+          status: 'error',
+          className,
+          studentCode,
+          error: err instanceof Error ? err.message : 'Could not send your result. Try again.',
+        }),
+    )
+  }
   const finish = (model: DiagnosticModel, answers: Answer[], demo?: boolean, recheck?: { concept: string; before: number }) => {
     saveReport(model, answers, demo)
     // The demo report is not saved, so a #report URL would reopen a different saved report on reload.
     if (!demo) history.pushState(null, '', '#report')
     setView({ name: 'report', model, history: answers, demo, recheck })
+    // A real diagnostic taken for the joined class goes to the teacher by itself.
+    if (!demo && join && join.course === model.course.id) {
+      send(join, encodeStudentCode(model.course, join.name, answers.map((h) => ({ questionId: h.questionId, correct: h.correct }))))
+    } else {
+      setSubmission(null)
+    }
+  }
+  const leaveClass = () => {
+    saveJoin(null)
+    setJoin(null)
   }
 
   return (
@@ -150,7 +191,21 @@ function MainApp() {
 
       <main id="main">
         {view.name === 'landing' && (
-          <Landing course={course} courses={COURSES} last={lastSummary()} onStart={(c) => start(c)} onDemo={() => start(course, true)} />
+          <Landing
+            key={view.joinCode ?? 'landing'}
+            course={course}
+            courses={COURSES}
+            last={lastSummary()}
+            joinCode={view.joinCode}
+            onHome={home}
+            onStart={(c) => start(c)}
+            onDemo={() => start(course, true)}
+            onJoin={(id) => {
+              setJoin(readJoin())
+              const c = COURSES.find((x) => x.id === id)
+              if (c) start(c)
+            }}
+          />
         )}
         {view.name === 'quiz' && (
           <Quiz
@@ -158,6 +213,8 @@ function MainApp() {
             course={view.course}
             demo={view.demo ? DEMO : undefined}
             recheck={view.recheck}
+            join={view.demo || view.fromDemo ? undefined : join ?? undefined}
+            onLeave={leaveClass}
             onFinish={(model, answers) =>
               finish(model, answers, view.demo || view.fromDemo, view.recheck && { concept: view.recheck.concept, before: view.recheck.before })
             }
@@ -170,6 +227,10 @@ function MainApp() {
             demo={view.demo}
             recheck={view.recheck}
             teacherCode={!view.demo && COURSES.some((c) => c.id === view.model.course.id)}
+            submission={submission}
+            onRetrySubmit={() => {
+              if (join && submission) send(join, submission.studentCode)
+            }}
             onRestart={() => start(view.model.course)}
             onRecheck={(concept, before) => {
               if (location.hash) history.pushState(null, '', location.pathname)
@@ -179,7 +240,7 @@ function MainApp() {
         )}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
         {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}
-        {view.name === 'class' && <ClassView courses={CLASSES} onStart={(c) => start(c)} />}
+        {view.name === 'class' && <ClassView courses={CLASSES} onStart={(c) => start(c)} teach={view.teach} />}
       </main>
 
       <footer className="footer">

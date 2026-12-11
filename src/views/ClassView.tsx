@@ -1,10 +1,20 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ConceptGraph } from '../components/ConceptGraph'
 import { MathText } from '../components/MathText'
 import { classFromResults, simulateClass, type ClassSummary, type StudentResult } from '../engine/classroom'
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
+import {
+  createClass,
+  formatCode,
+  listClass,
+  readClasses,
+  saveClasses,
+  type ClassList,
+  type ClassRecord,
+  type ClassSubmission,
+} from '../lib/classApi'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const CLASS_KEY = 'rootcause:class'
@@ -29,10 +39,47 @@ function saveCodes(text: string) {
 interface Props {
   courses: { course: Course; weak: string; seed: number }[]
   onStart: (course: Course) => void
+  /** From a teacher link (#teach=CODE.KEY): add that class to this device and open it. */
+  teach?: { code: string; key: string }
 }
 
-export function ClassView({ courses, onStart }: Props) {
+export function ClassView({ courses, onStart, teach }: Props) {
   const [sample, setSample] = useState(false)
+  const [classes, setClasses] = useState<ClassRecord[]>(readClasses)
+  const [selectedCode, setSelectedCode] = useState(() => readClasses()[0]?.code ?? '')
+  const [teachError, setTeachError] = useState('')
+  const courseList = useMemo(() => courses.map((c) => c.course), [courses])
+  const selected = classes.find((c) => c.code === selectedCode) ?? classes[0]
+
+  /** Adds a class to this device (no duplicates) and opens it. */
+  const addClass = (rec: ClassRecord) => {
+    const next = [...readClasses().filter((c) => c.code !== rec.code), rec]
+    saveClasses(next)
+    setClasses(next)
+    setSelectedCode(rec.code)
+  }
+
+  const removeClass = (code: string) => {
+    const next = readClasses().filter((c) => c.code !== code)
+    saveClasses(next)
+    setClasses(next)
+    setSelectedCode(next[0]?.code ?? '')
+  }
+
+  useEffect(() => {
+    if (!teach) return
+    history.replaceState(null, '', location.pathname)
+    const known = readClasses().find((c) => c.code === teach.code)
+    if (known) {
+      setSelectedCode(known.code)
+      return
+    }
+    listClass(teach.code, teach.key).then(
+      (info) => addClass({ code: teach.code, key: teach.key, name: info.name, course: info.course }),
+      (e: unknown) => setTeachError(e instanceof Error ? e.message : 'Could not open that class.'),
+    )
+    // Runs once per teacher link; addClass only reads storage and sets state.
+  }, [teach])
 
   if (sample) {
     return (
@@ -41,6 +88,8 @@ export function ClassView({ courses, onStart }: Props) {
       </div>
     )
   }
+
+  const selectedCourse = selected && courseList.find((c) => c.id === selected.course)
 
   return (
     <div className="report class">
@@ -52,42 +101,268 @@ export function ClassView({ courses, onStart }: Props) {
         </p>
         <ol className="class-steps">
           <li>
-            <strong>Send your students this link.</strong> <code>{location.origin}</code> <CopyLink />
+            <strong>Create a class and pick the subject.</strong>
           </li>
           <li>
-            <strong>Each student takes the test</strong> and, at the end, presses “Copy code for my teacher” and sends you
-            the code (by email, chat, or your class platform).
+            <strong>Give students the class code or link.</strong> They type their name and take the test.
           </li>
           <li>
-            <strong>Paste the codes below.</strong> You see the topic to re-teach, the groups, and each student's answers.
+            <strong>Results appear here,</strong> in the class's table.
           </li>
         </ol>
-        <p className="class-privacy">
-          Nothing is uploaded. The codes hold only a name and answers, and stay in this browser.
-        </p>
       </section>
-      <MyClass courses={courses.map((c) => c.course)} onSample={() => setSample(true)} />
+
+      {teachError && (
+        <p role="alert" className="notes-error">
+          {teachError}
+        </p>
+      )}
+
+      {classes.length > 0 && (
+        <section aria-labelledby="classes-h">
+          <h2 id="classes-h" className="section-title">
+            Your classes
+          </h2>
+          <div className="class-list">
+            {classes.map((c) => {
+              const on = c.code === selected?.code
+              return (
+                <button
+                  key={c.code}
+                  className={`class-chip${on ? ' is-on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => setSelectedCode(c.code)}
+                >
+                  {c.name} <span className="class-chip-code mono">{formatCode(c.code)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {selected &&
+        (selectedCourse ? (
+          <ClassPanel key={selected.code} record={selected} course={selectedCourse} onRemove={() => removeClass(selected.code)} />
+        ) : (
+          <p className="section-lede">This class uses a subject this page does not have.</p>
+        ))}
+
+      <CreateClass courses={courseList} onCreated={addClass} />
+
+      <section className="review" aria-labelledby="paste-h">
+        <details>
+          <summary>
+            <h2 id="paste-h" className="section-title">
+              Have codes from students instead? Paste them
+            </h2>
+          </summary>
+          <MyClass courses={courseList} />
+        </details>
+      </section>
+
+      <div className="report-actions">
+        <button className="btn-text" onClick={() => setSample(true)}>
+          No students yet? See an example class
+        </button>
+      </div>
     </div>
   )
 }
 
-function CopyLink() {
+/** Copies a value and says so for a moment. Blocked clipboard: nothing happens, the user copies by hand. */
+function CopyButton({ value, label, quiet }: { value: string; label: string; quiet?: boolean }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
-      className="btn btn-quiet btn-sm"
+      className={quiet ? 'btn-text' : 'btn btn-quiet btn-sm'}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(location.origin + '/')
+          await navigator.clipboard.writeText(value)
           setCopied(true)
           setTimeout(() => setCopied(false), 2000)
         } catch {
-          // Clipboard blocked: the link is shown on the page, so it can be copied by hand.
+          // Clipboard blocked: nothing to show.
         }
       }}
     >
-      {copied ? 'Copied' : 'Copy link'}
+      {copied ? 'Copied' : label}
     </button>
+  )
+}
+
+/** Newest result per student name (the server lists newest first); codes that fail to decode are skipped. */
+function latestResults(course: Course, submissions: ClassSubmission[]) {
+  const seen = new Set<string>()
+  return submissions
+    .flatMap((s) => {
+      try {
+        return [decodeStudentCode(s.studentCode, [course])]
+      } catch {
+        return []
+      }
+    })
+    .filter((d) => {
+      const key = d.name.trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .map((d) => ({ name: d.name, answers: d.answers, takenAt: d.takenAt }))
+}
+
+/** One class: its code, the results from the server (refreshed), and the class summary. */
+function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course: Course; onRemove: () => void }) {
+  const [list, setList] = useState<ClassList | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [updated, setUpdated] = useState<Date | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setList(await listClass(record.code, record.key))
+      setUpdated(new Date())
+      setError('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load this class.')
+    } finally {
+      setLoading(false)
+    }
+  }, [record.code, record.key])
+
+  useEffect(() => {
+    load()
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load()
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [load])
+
+  const results = useMemo(() => (list ? latestResults(course, list.submissions) : []), [course, list])
+  const cls = useMemo(() => (results.length ? classFromResults(course, results) : null), [course, results])
+
+  const remove = () => {
+    if (
+      window.confirm(
+        `Remove "${record.name}" from this device? The class keeps existing on the server, so anyone with the teacher link can still open it.`,
+      )
+    )
+      onRemove()
+  }
+
+  return (
+    <section className="class-panel" aria-labelledby="class-h">
+      <div>
+        <p className="report-kicker">{course.title}</p>
+        <h2 id="class-h" className="section-title">
+          {record.name}
+        </h2>
+      </div>
+      <p className="class-code">{formatCode(record.code)}</p>
+      <div className="class-actions">
+        <CopyButton value={formatCode(record.code)} label="Copy code" />
+        <CopyButton value={location.origin + '/#join=' + record.code} label="Copy invite link" />
+      </div>
+      <p className="section-lede">Students open the link, or enter the code on the RootCause home page.</p>
+      <p className="class-meta">
+        Open this class on another device:{' '}
+        <CopyButton value={location.origin + '/#teach=' + record.code + '.' + record.key} label="Copy teacher link" quiet />
+      </p>
+
+      <div className="class-actions">
+        <button className="btn btn-quiet btn-sm" onClick={load} disabled={loading}>
+          {loading ? 'Refreshing…' : 'Refresh'}
+        </button>
+        {updated && (
+          <span className="class-meta">Updated {updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        )}
+        <button className="btn-text" onClick={remove}>
+          Remove from this device
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="notes-error">
+          {error}
+        </p>
+      )}
+
+      {cls ? (
+        <ClassSummaryView course={course} cls={cls} simulated={false} headingLevel="h2" studentsOpen />
+      ) : (
+        list && (
+          <p className="section-lede">
+            No results yet. When a student finishes the test with code {formatCode(record.code)}, they appear here.
+          </p>
+        )
+      )}
+    </section>
+  )
+}
+
+function CreateClass({ courses, onCreated }: { courses: Course[]; onCreated: (rec: ClassRecord) => void }) {
+  const [name, setName] = useState('')
+  const [courseId, setCourseId] = useState(courses[0].id)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const clean = name.trim()
+    if (!clean) {
+      setError('Give the class a name, for example 5B Algebra.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      onCreated(await createClass(clean, courseId))
+      setName('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create the class. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="create-h">
+      <h2 id="create-h" className="section-title">
+        Create a class
+      </h2>
+      <form className="share" onSubmit={submit}>
+        <div className="share-row">
+          <div className="share-field">
+            <label htmlFor="class-name">Class name</label>
+            <input
+              id="class-name"
+              maxLength={60}
+              placeholder="e.g. 5B Algebra"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div className="share-field">
+            <label htmlFor="class-course">Subject</label>
+            <select id="class-course" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            Create class
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="notes-error">
+            {error}
+          </p>
+        )}
+      </form>
+    </section>
   )
 }
 
@@ -162,7 +437,7 @@ function parseCodes(text: string, courses: Course[]) {
   return { course, results, errors, ignored: decoded.length - valid.length, ignoredTitle }
 }
 
-function MyClass({ courses, onSample }: { courses: Course[]; onSample: () => void }) {
+function MyClass({ courses }: { courses: Course[] }) {
   const [text, setText] = useState(readCodes)
   const [shown, setShown] = useState(readCodes)
   const parsed = useMemo(() => parseCodes(shown, courses), [shown, courses])
@@ -171,6 +446,10 @@ function MyClass({ courses, onSample }: { courses: Course[]; onSample: () => voi
   return (
     <>
       <div className="class-paste">
+        <p className="class-privacy">
+          Pasted codes hold only a name and answers, and stay in this browser. Results from a class link are kept on the
+          server.
+        </p>
         <label htmlFor="class-codes" className="class-label">
           Students' codes, one per line
         </label>
@@ -199,9 +478,6 @@ function MyClass({ courses, onSample }: { courses: Course[]; onSample: () => voi
           >
             Clear
           </button>
-          <button className="btn-text" onClick={onSample}>
-            No students yet? See an example class
-          </button>
         </div>
         {parsed.errors.length > 0 && (
           <ul className="class-errors" role="alert">
@@ -228,13 +504,14 @@ function MyClass({ courses, onSample }: { courses: Course[]; onSample: () => voi
   )
 }
 
-/** The class summary, shared by the sample class (simulated) and a real class from pasted codes. */
+/** The class summary, shared by the sample class (simulated) and a real class. */
 function ClassSummaryView({
   course,
   cls,
   simulated,
   headingLevel,
   onStart,
+  studentsOpen,
 }: {
   course: Course
   cls: ClassSummary
@@ -242,6 +519,8 @@ function ClassSummaryView({
   /** The headline: h1 when it is the page's only heading, h2 under the intro. */
   headingLevel: 'h1' | 'h2'
   onStart?: (course: Course) => void
+  /** Show the students table already expanded. */
+  studentsOpen?: boolean
 }) {
   const Heading = headingLevel
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
@@ -398,7 +677,7 @@ function ClassSummaryView({
       </section>
 
       <section className="review" aria-labelledby="students-h">
-        <details>
+        <details open={studentsOpen}>
           <summary>
             <h2 id="students-h" className="section-title">
               Students
@@ -487,8 +766,7 @@ function ClassSummaryView({
           </>
         ) : (
           <p>
-            These are your students' real answers. Each code holds the student's name and their answers, nothing else, and
-            it never leaves this browser.
+            These are your students' real answers. Each result holds the student's name and their answers, nothing else.
           </p>
         )}
       </section>

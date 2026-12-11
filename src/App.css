@@ -1201,7 +1201,9 @@ main {
   gap: 0.35rem;
   font-weight: 600;
 }
-.share input {
+.share input,
+.share select,
+.join-form input {
   min-height: 44px;
   padding: 0 0.9rem;
   font: inherit;
@@ -1212,17 +1214,153 @@ main {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
 }
-.share input:focus {
+.share input:focus,
+.share select:focus,
+.join-form input:focus {
   outline: 2px solid var(--pen);
   outline-offset: 1px;
 }
-.share-field input {
+.share-field input,
+.share-field select {
   width: min(100%, 18rem);
+}
+.share-more {
+  margin-top: 0.25rem;
+}
+.share-more summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.share-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+/* Landing: join a class */
+.join-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.join-form .share-field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.join-form .share-field input {
+  width: 100%;
+}
+.join-form .share-row .btn {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .join-form .share-field {
+    flex-basis: 100%;
+  }
+}
+/* Invite link: the join panel replaces the landing page */
+.join-panel {
+  width: 100%;
+  max-width: 34rem;
+  margin: 4rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.join-status {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.join-panel-form {
+  margin-top: 0.5rem;
+}
+.join-panel .share-row .btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.join-panel .share-field input {
+  min-width: 0;
+}
+/* Quiz: the class this diagnostic is for */
+.quiz-join {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+/* Class view: class list, code, panel */
+.class-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.class-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 0.925rem;
+}
+.class-chip:hover {
+  border-color: var(--ink-2);
+}
+.class-chip.is-on {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.class-chip-code {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+.class-code {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.class-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.class-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.class-meta {
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 .share-code {
   font-family: var(--font-mono);
   width: 100%;
   margin-top: 0.75rem;
+}
+.report-submit {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.report-submit-error {
+  color: var(--pen-strong);
 }
 .share-status {
   margin: 0;
