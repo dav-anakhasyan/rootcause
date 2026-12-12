@@ -13,11 +13,12 @@ import { ClassView } from './views/ClassView'
 import { LogoMark } from './components/LogoMark'
 import { encodeStudentCode } from './engine/studentCode'
 import { readJoin, saveJoin, submitResult, type JoinInfo } from './lib/classApi'
+import { clearProgress, readProgress, writeProgress } from './lib/progress'
 import './App.css'
 
 type View =
   | { name: 'landing'; joinCode?: string }
-  | { name: 'quiz'; key: number; course: Course; demo?: boolean; fromDemo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number } }
+  | { name: 'quiz'; key: number; course: Course; demo?: boolean; fromDemo?: boolean; recheck?: { concept: string; prior: Answer[]; before: number }; initialHistory?: Answer[] }
   | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
@@ -67,6 +68,12 @@ function saveReport(model: DiagnosticModel, history: Answer[], demo?: boolean) {
   }
 }
 
+/** The in-progress real diagnostic to pick up after a reload, or null. */
+function resumedView(): View | null {
+  const p = readProgress(COURSES)
+  return p ? { name: 'quiz', key: Date.now(), course: p.course, initialHistory: p.history } : null
+}
+
 function lastSummary(): { title: string; questions: number } | undefined {
   const saved = readSaved()
   return saved ? { title: saved.course.title, questions: saved.history.length } : undefined
@@ -99,12 +106,20 @@ export default function App() {
 }
 
 function MainApp() {
-  const [view, setView] = useState<View>(viewFromHash)
+  const [view, setView] = useState<View>(() => {
+    const v = viewFromHash()
+    return v.name === 'landing' && !v.joinCode ? (resumedView() ?? v) : v
+  })
   const [join, setJoin] = useState<JoinInfo | null>(readJoin)
   const [submission, setSubmission] = useState<SubmitState | null>(null)
 
   useEffect(() => {
-    const onHash = () => setView(viewFromHash())
+    const onHash = () => {
+      const v = viewFromHash()
+      // Navigating away from the quiz by its links ends the in-progress diagnostic.
+      if (v.name !== 'quiz') clearProgress()
+      setView(v)
+    }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
@@ -130,6 +145,7 @@ function MainApp() {
     setView({ name: 'quiz', key: Date.now(), course: c, demo })
   }
   const home = () => {
+    clearProgress()
     if (location.hash) history.pushState(null, '', location.pathname)
     setView({ name: 'landing' })
   }
@@ -148,6 +164,7 @@ function MainApp() {
     )
   }
   const finish = (model: DiagnosticModel, answers: Answer[], demo?: boolean, recheck?: { concept: string; before: number }) => {
+    clearProgress()
     saveReport(model, answers, demo)
     // The demo report is not saved, so a #report URL would reopen a different saved report on reload.
     if (!demo) history.pushState(null, '', '#report')
@@ -215,6 +232,9 @@ function MainApp() {
             demo={view.demo ? DEMO : undefined}
             recheck={view.recheck}
             join={view.demo || view.fromDemo ? undefined : join ?? undefined}
+            initialHistory={view.initialHistory}
+            // Demo and re-check runs never write progress.
+            onProgress={view.demo || view.recheck ? undefined : (h) => writeProgress(view.course.id, h)}
             onLeave={leaveClass}
             onFinish={(model, answers) =>
               finish(model, answers, view.demo || view.fromDemo, view.recheck && { concept: view.recheck.concept, before: view.recheck.before })
@@ -232,7 +252,10 @@ function MainApp() {
             onRetrySubmit={() => {
               if (join && submission) send(join, submission.studentCode)
             }}
-            onRestart={() => start(view.model.course)}
+            onRestart={() => {
+              clearProgress()
+              start(view.model.course)
+            }}
             onRecheck={(concept, before) => {
               if (location.hash) history.pushState(null, '', location.pathname)
               setView({ name: 'quiz', key: Date.now(), course: view.model.course, fromDemo: view.demo, recheck: { concept, prior: view.history, before } })

@@ -25,9 +25,13 @@ interface Props {
   /** The class this diagnostic is for; the result goes to the teacher when it finishes. */
   join?: JoinInfo
   onLeave?: () => void
+  /** A diagnostic resumed after a reload: these answers are replayed and the quiz continues after them. */
+  initialHistory?: Answer[]
+  /** Called with the full answer history after every answer (used to resume after a reload). */
+  onProgress?: (history: Answer[]) => void
 }
 
-export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) {
+export function Quiz({ course, onFinish, demo, recheck, join, onLeave, initialHistory, onProgress }: Props) {
   const [autoplay, setAutoplay] = useState(!!demo)
   // Recheck: the pool is every question on the concept; all other questions are off limits.
   const poolIds = useMemo(
@@ -35,7 +39,11 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) 
     [course, recheck],
   )
   const outside = useMemo(() => course.questions.filter((q) => !poolIds.has(q.id)).map((q) => q.id), [course, poolIds])
-  const keptPrior = useMemo(() => (recheck ? recheck.prior.filter((a) => !poolIds.has(a.questionId)) : []), [recheck, poolIds])
+  // Answers carried in: from the prior diagnosis on a recheck, or from a resumed diagnosis.
+  const keptPrior = useMemo(
+    () => (recheck ? recheck.prior.filter((a) => !poolIds.has(a.questionId)) : (initialHistory ?? [])),
+    [recheck, poolIds, initialHistory],
+  )
   const model = useMemo(() => {
     const m = new DiagnosticModel(course)
     for (const a of keptPrior) m.observe(a.questionId, a.correct)
@@ -46,9 +54,11 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) 
     [model, outside, recheck],
   )
   const H0 = useMemo(() => model.entropy(), [model])
-  const [asked, setAsked] = useState<Set<string>>(() => new Set())
-  const [current, setCurrent] = useState(() => pickNext(new Set())!)
+  // A resumed diagnosis counts its replayed questions as asked; a recheck counts only its own pool.
+  const [asked, setAsked] = useState<Set<string>>(() => (recheck ? new Set() : new Set(keptPrior.map((a) => a.questionId))))
+  const [current, setCurrent] = useState(() => pickNext(asked)!)
   const [history, setHistory] = useState<Answer[]>(keptPrior)
+  const finishedOnResume = useRef(false)
   const [answered, setAnswered] = useState<Answer | null>(null)
   const [beliefs, setBeliefs] = useState(() => ({
     mastery: model.mastery(),
@@ -75,9 +85,21 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) 
       setHistory((h) => [...h, a])
       setAsked((s) => new Set(s).add(q.id))
       setBeliefs({ mastery: model.mastery(), root: model.rootGapProbability(), entropy: model.entropy() })
+      onProgress?.([...history, a])
     },
-    [answered, model, q],
+    [answered, model, q, history, onProgress],
   )
+
+  // Once, on mount: a resumed diagnosis that had already reached its stop rule goes straight to the result.
+  // (The ref guards against StrictMode running this effect twice.)
+  useEffect(() => {
+    if (recheck || finishedOnResume.current || !keptPrior.length) return
+    if (stopReason(model, asked, DEFAULT_POLICY)) {
+      finishedOnResume.current = true
+      onFinish(model, history)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const next = useCallback(() => {
     if (!answered) return
@@ -151,6 +173,11 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave }: Props) 
   return (
     <div className="quiz">
       <section className="quiz-main" aria-labelledby="q-prompt">
+        {initialHistory && initialHistory.length > 0 && (
+          <div className="demo-banner" role="note">
+            <p>Welcome back. Your answers so far are kept.</p>
+          </div>
+        )}
         {join && (
           <div className="quiz-join">
             <span>
