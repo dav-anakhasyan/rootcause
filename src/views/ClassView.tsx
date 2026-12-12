@@ -941,7 +941,7 @@ function ClassSummaryView({
           <div className="group-part">
             <h3>On track</h3>
             <p className="section-lede">No gap found in this test.</p>
-            <div className="pill-list">
+            <div className="pill-list on-track-pills">
               {noGapStudents.map((s) => (
                 <button key={s} className="pill" onClick={() => openStudent(byName.get(s)!)}>
                   {s}
@@ -952,7 +952,7 @@ function ClassSummaryView({
         )}
       </section>
 
-      <section className="review" aria-labelledby="students-h">
+      <section className="review students-review" aria-labelledby="students-h">
         <details open={studentsOpen}>
           <summary>
             <h2 id="students-h" className="section-title">

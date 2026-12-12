@@ -1475,6 +1475,12 @@ main {
   padding-top: 2rem;
   border-top: 1px solid var(--line);
 }
+.on-track-pills {
+  margin-top: 0.6rem;
+}
+.students-review {
+  margin-top: 3rem;
+}
 .share-code {
   font-family: var(--font-mono);
   width: 100%;
