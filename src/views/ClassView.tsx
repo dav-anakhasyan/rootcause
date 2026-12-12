@@ -6,6 +6,7 @@ import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
 import { formatCode, type ClassSubmission } from '../lib/classApi'
+import { readClasses } from '../lib/classApi'
 import {
   addClass,
   clearTeacher,
@@ -25,6 +26,7 @@ import {
   type ClassDetail,
   type Teacher,
   type TeacherClass,
+  type TeachLink,
 } from '../lib/teacherApi'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -54,13 +56,14 @@ function saveCodes(text: string) {
 interface Props {
   courses: { course: Course; weak: string; seed: number }[]
   onStart: (course: Course) => void
-  /** From a teacher link (#teach=CODE.KEY): add that class to this device and open it. */
-  teach?: { code: string; key: string }
+  /** From a teacher link (#teach=CODE.KEY,CODE.KEY): add those classes to the account and open the first. */
+  teach?: TeachLink[]
 }
 
 export function ClassView({ courses, onStart, teach }: Props) {
   const [sample, setSample] = useState(false)
   const [teacher, setTeacher] = useState<Teacher | null>(readTeacher)
+  const localClasses = teacher ? [] : readClasses()
   const [classes, setClasses] = useState<TeacherClass[]>([])
   const [selectedCode, setSelectedCode] = useState('')
   const [teachError, setTeachError] = useState('')
@@ -94,20 +97,28 @@ export function ClassView({ courses, onStart, teach }: Props) {
     }
   }
 
-  /** Adds a class from a teacher link to the account and opens it. Logged out: kept for after the next login. */
-  const openLinked = async (token: string, link: { code: string; key: string }) => {
-    try {
-      const rec = await addClass(token, link.code, link.key)
-      await refresh(token, rec.code)
-    } catch (e) {
-      if (isExpired(e)) {
-        savePendingTeach(link)
-        signedOut('Please log in again.')
-      } else setTeachError(messageOf(e, 'Could not open that class.'))
+  /** Adds the classes from teacher links to the account, then opens the first. Logged out: kept for after the next login. */
+  const openLinked = async (token: string, links: TeachLink[]) => {
+    let first: string | undefined
+    const failures: string[] = []
+    for (let i = 0; i < links.length; i++) {
+      try {
+        const rec = await addClass(token, links[i].code, links[i].key)
+        first ??= rec.code
+      } catch (e) {
+        if (isExpired(e)) {
+          savePendingTeach(links.slice(i))
+          signedOut('Please log in again.')
+          return
+        }
+        failures.push(messageOf(e, 'Could not open that class.'))
+      }
     }
+    await refresh(token, first)
+    if (failures.length) setTeachError(failures.join(' '))
   }
 
-  /** After login or signup: keep the session, move this device's old classes over, then open a pending link. */
+  /** After login or signup: keep the session, move this device's old classes over, then open pending links. */
   const signedIn = async (t: Teacher) => {
     saveTeacher(t)
     setTeacher(t)
@@ -115,7 +126,7 @@ export function ClassView({ courses, onStart, teach }: Props) {
     setTeachError('')
     const failed = await moveDeviceClasses(t.token)
     const pending = takePendingTeach()
-    if (pending) await openLinked(t.token, pending)
+    if (pending.length) await openLinked(t.token, pending)
     else await refresh(t.token)
     if (failed) {
       setTeachError(
@@ -139,7 +150,11 @@ export function ClassView({ courses, onStart, teach }: Props) {
     if (t) openLinked(t.token, teach)
     else {
       savePendingTeach(teach)
-      setNotice('Log in to open the class from this teacher link.')
+      setNotice(
+        teach.length > 1
+          ? 'Log in to open the classes from this teacher link.'
+          : 'Log in to open the class from this teacher link.',
+      )
     }
     // Runs once per teacher link; the helpers only read storage and set state.
   }, [teach])
@@ -240,7 +255,15 @@ export function ClassView({ courses, onStart, teach }: Props) {
           />
         </>
       ) : (
-        <TeacherAuth notice={notice} onAuthed={signedIn} />
+        <>
+          {localClasses.length > 0 && (
+            <p role="status" className="section-lede">
+              {localClasses.length} {localClasses.length === 1 ? 'class' : 'classes'} saved in this browser:{' '}
+              {localClasses.map((c) => c.name).join(', ')}. Log in or create an account here to keep them in your account.
+            </p>
+          )}
+          <TeacherAuth notice={notice} onAuthed={signedIn} />
+        </>
       )}
 
       <section className="review" aria-labelledby="paste-h">

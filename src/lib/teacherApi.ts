@@ -60,23 +60,29 @@ export function clearTeacher() {
   }
 }
 
-/** A teacher link opened while logged out: kept for the next login (this tab only). */
-export function savePendingTeach(link: { code: string; key: string }) {
+export interface TeachLink {
+  code: string
+  key: string
+}
+
+/** Teacher links opened while logged out: kept for the next login (this tab only). */
+export function savePendingTeach(links: TeachLink[]) {
   try {
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify(link))
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(links))
   } catch {
-    // Storage blocked: the link has to be opened again after logging in.
+    // Storage blocked: the links have to be opened again after logging in.
   }
 }
 
-/** Returns the pending teacher link and forgets it, or null. */
-export function takePendingTeach(): { code: string; key: string } | null {
+/** Returns the pending teacher links and forgets them (empty if none). */
+export function takePendingTeach(): TeachLink[] {
   try {
-    const link = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null') as { code?: unknown; key?: unknown } | null
+    const list = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? '[]') as unknown
     sessionStorage.removeItem(PENDING_KEY)
-    return link && typeof link.code === 'string' && typeof link.key === 'string' ? { code: link.code, key: link.key } : null
+    if (!Array.isArray(list)) return []
+    return list.filter((l): l is TeachLink => typeof l?.code === 'string' && typeof l?.key === 'string')
   } catch {
-    return null
+    return []
   }
 }
 

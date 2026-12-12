@@ -13,6 +13,7 @@ import { ClassView } from './views/ClassView'
 import { LogoMark } from './components/LogoMark'
 import { encodeStudentCode } from './engine/studentCode'
 import { readJoin, saveJoin, submitResult, type JoinInfo } from './lib/classApi'
+import type { TeachLink } from './lib/teacherApi'
 import { clearProgress, readProgress, writeProgress } from './lib/progress'
 import './App.css'
 
@@ -22,7 +23,7 @@ type View =
   | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
-  | { name: 'class'; teach?: { code: string; key: string } }
+  | { name: 'class'; teach?: TeachLink[] }
 
 const course = linearAlgebra
 const COURSES = [linearAlgebra, algebra]
@@ -94,9 +95,16 @@ function viewFromHash(): View {
   if (location.hash === '#report') return restoreReport() ?? { name: 'landing' }
   const join = location.hash.match(/^#join=(.+)$/)
   if (join) return { name: 'landing', joinCode: unhash(join[1]) }
-  // A new object each time, so the class view reacts to every teacher link.
-  const teach = location.hash.match(/^#teach=([^.]+)\.(.+)$/)
-  if (teach) return { name: 'class', teach: { code: teach[1], key: unhash(teach[2]) } }
+  // A new array each time, so the class view reacts to every teacher link.
+  // #teach=CODE1.KEY1,CODE2.KEY2 (keys are base64url, so no commas or dots inside them).
+  const teach = location.hash.match(/^#teach=(.+)$/)
+  if (teach) {
+    const links = teach[1]
+      .split(',')
+      .map((pair) => pair.match(/^([^.]+)\.(.+)$/))
+      .flatMap((m) => (m ? [{ code: m[1], key: unhash(m[2]) }] : []))
+    if (links.length) return { name: 'class', teach: links }
+  }
   return { name: 'landing' }
 }
 
