@@ -1057,6 +1057,21 @@ main {
 .teach-card.is-top {
   border-color: var(--pen);
 }
+.teach-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--pen-strong);
+}
+.group-note {
+  color: var(--ink-2);
+  margin: 0.25rem 0 0.9rem;
+  max-width: 60ch;
+}
+.group-note-small {
+  font-size: 0.875rem;
+}
 .teach-count {
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -1188,6 +1203,7 @@ main {
   flex-direction: column;
   gap: 0.75rem;
   max-width: 68ch;
+  margin-top: 2.5rem;
   color: var(--ink-2);
 }
 .class-note .section-title {

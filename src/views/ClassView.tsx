@@ -917,18 +917,23 @@ function ClassSummaryView({
         <h2 id="groups-h" className="section-title">
           Groups
         </h2>
-        <p className="section-lede">A student with two gaps is listed in each group they belong to.</p>
+        <p className="group-note">What to do next, based on each student&apos;s test. Click a name to see that student&apos;s map and answers.</p>
+        <p className="group-note group-note-small">A student with two gaps is listed in each group they belong to.</p>
 
         {teach.length > 0 && (
           <div className="group-part">
             <h3>Teach together</h3>
+            <p className="group-note">These students have the same gap. Teach the topic once to the whole group.</p>
             <div className="teach-grid">
               {teach.map((c) => (
                 <article key={c.id} className={`teach-card${c.id === top?.id ? ' is-top' : ''}`}>
+                  {c.id === top?.id && <p className="teach-label">Start here</p>}
                   <p>
                     <strong>{name(c.id)}</strong>
                   </p>
-                  <p className="teach-count">{howMany(c.count)}</p>
+                  <p className="teach-count">
+                    {c.count === 1 ? '1 student with this gap' : `${c.count} students with this gap`}
+                  </p>
                   <div className="pill-list">
                     {c.students.map((s) => (
                       <button key={s} className="pill" onClick={() => openStudent(byName.get(s)!)}>
@@ -945,6 +950,7 @@ function ClassSummaryView({
         {alone.length > 0 && (
           <div className="group-part">
             <h3>Help one-on-one</h3>
+            <p className="group-note">Only one student has each of these gaps. A short talk or one extra exercise is enough.</p>
             <ul className="one-list">
               {alone.map((c) => (
                 <li key={c.id}>
@@ -961,7 +967,7 @@ function ClassSummaryView({
         {noGapStudents.length > 0 && (
           <div className="group-part">
             <h3>On track</h3>
-            <p className="section-lede">No gap found in this test.</p>
+            <p className="group-note">The test found no gap. They can move ahead or help a classmate.</p>
             <div className="pill-list on-track-pills">
               {noGapStudents.map((s) => (
                 <button key={s} className="pill" onClick={() => openStudent(byName.get(s)!)}>
