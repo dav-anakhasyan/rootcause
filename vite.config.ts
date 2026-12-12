@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-const DEV_API_ROUTES = ['generate-course', 'classes'] as const
+const DEV_API_ROUTES = ['generate-course', 'classes', 'teacher'] as const
 
 /** Serves api/*.ts during `npm run dev`, the same handlers Vercel runs in production. */
 function devApi(): Plugin {

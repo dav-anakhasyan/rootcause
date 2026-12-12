@@ -91,6 +91,14 @@ export function saveClasses(list: ClassRecord[]) {
   }
 }
 
+export function clearClasses() {
+  try {
+    localStorage.removeItem(CLASSES_KEY)
+  } catch {
+    // Storage blocked: nothing stored to clear.
+  }
+}
+
 /** The class this student joined, or null. */
 export function readJoin(): JoinInfo | null {
   try {

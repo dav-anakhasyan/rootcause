@@ -1249,6 +1249,37 @@ main {
   align-items: flex-start;
   gap: 0.5rem;
 }
+/* For teachers: log in or create an account */
+.teacher-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 26rem;
+}
+.teacher-form {
+  margin-top: 0;
+  width: 100%;
+  max-width: none;
+}
+.teacher-form .share-field input {
+  width: 100%;
+  min-width: 0;
+}
+.teacher-form .btn {
+  align-self: flex-start;
+}
+.teacher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.teacher-bar p {
+  margin: 0;
+}
 /* Landing: join a class */
 .join-form {
   display: flex;

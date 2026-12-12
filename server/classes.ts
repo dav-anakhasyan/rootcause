@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import type { ClassStore, Submission } from './classStore.js'
+import type { ClassMeta, ClassStore, Submission } from './classStore.js'
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/
@@ -106,14 +106,23 @@ export async function submit(
   return { ok: true }
 }
 
-export async function listClass(
+/** Checks a class code and its teacher key. Returns the normalized code and the class meta. */
+export async function verifyClass(
   store: ClassStore,
   input: { code: unknown; key: unknown },
-): Promise<{ name: string; course: string; createdAt: string; submissions: Submission[] }> {
+): Promise<{ code: string; meta: ClassMeta }> {
   const code = codeOf(input.code)
   const meta = code ? await store.getMeta(code) : null
   if (!code || !meta) throw new ClassError(404, NO_CLASS)
   if (!keyMatches(input.key, meta.keyHash)) throw new ClassError(403, BAD_KEY)
+  return { code, meta }
+}
+
+export async function listClass(
+  store: ClassStore,
+  input: { code: unknown; key: unknown },
+): Promise<{ name: string; course: string; createdAt: string; submissions: Submission[] }> {
+  const { code, meta } = await verifyClass(store, input)
 
   // store returns newest first
   const submissions = await store.listSubmissions(code)

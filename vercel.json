@@ -6,6 +6,9 @@
     },
     "api/classes.ts": {
       "maxDuration": 30
+    },
+    "api/teacher.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [

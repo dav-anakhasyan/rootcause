@@ -5,18 +5,30 @@ import { classFromResults, simulateClass, type ClassSummary, type StudentResult 
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
+import { formatCode, type ClassSubmission } from '../lib/classApi'
 import {
+  addClass,
+  clearTeacher,
   createClass,
-  formatCode,
+  getAccount,
+  isExpired,
   listClass,
-  readClasses,
-  saveClasses,
-  type ClassList,
-  type ClassRecord,
-  type ClassSubmission,
-} from '../lib/classApi'
+  login,
+  logout,
+  moveDeviceClasses,
+  readTeacher,
+  removeClass,
+  savePendingTeach,
+  saveTeacher,
+  signup,
+  takePendingTeach,
+  type ClassDetail,
+  type Teacher,
+  type TeacherClass,
+} from '../lib/teacherApi'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
+const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
 
 /** Lower case with accents removed, so "emile" finds "Émile". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -48,40 +60,88 @@ interface Props {
 
 export function ClassView({ courses, onStart, teach }: Props) {
   const [sample, setSample] = useState(false)
-  const [classes, setClasses] = useState<ClassRecord[]>(readClasses)
-  const [selectedCode, setSelectedCode] = useState(() => readClasses()[0]?.code ?? '')
+  const [teacher, setTeacher] = useState<Teacher | null>(readTeacher)
+  const [classes, setClasses] = useState<TeacherClass[]>([])
+  const [selectedCode, setSelectedCode] = useState('')
   const [teachError, setTeachError] = useState('')
+  const [notice, setNotice] = useState('')
   const courseList = useMemo(() => courses.map((c) => c.course), [courses])
   const selected = classes.find((c) => c.code === selectedCode) ?? classes[0]
 
-  /** Adds a class to this device (no duplicates) and opens it. */
-  const addClass = (rec: ClassRecord) => {
-    const next = [...readClasses().filter((c) => c.code !== rec.code), rec]
-    saveClasses(next)
-    setClasses(next)
-    setSelectedCode(rec.code)
+  /** The session is gone (logged out, or the token expired): back to the login form. */
+  const signedOut = useCallback((message = '') => {
+    clearTeacher()
+    setTeacher(null)
+    setClasses([])
+    setSelectedCode('')
+    setNotice(message)
+  }, [])
+
+  const expired = useCallback(() => signedOut('Please log in again.'), [signedOut])
+
+  /** Reloads the account's classes. select opens that class; otherwise the open one stays if it still exists. */
+  const refresh = async (token: string, select?: string) => {
+    try {
+      const me = await getAccount(token)
+      setClasses(me.classes)
+      setSelectedCode((prev) => {
+        const want = select ?? prev
+        return me.classes.some((c) => c.code === want) ? want : (me.classes[0]?.code ?? '')
+      })
+    } catch (e) {
+      if (isExpired(e)) signedOut('Please log in again.')
+      else setTeachError(messageOf(e, 'Could not load your classes.'))
+    }
   }
 
-  const removeClass = (code: string) => {
-    const next = readClasses().filter((c) => c.code !== code)
-    saveClasses(next)
-    setClasses(next)
-    setSelectedCode(next[0]?.code ?? '')
+  /** Adds a class from a teacher link to the account and opens it. Logged out: kept for after the next login. */
+  const openLinked = async (token: string, link: { code: string; key: string }) => {
+    try {
+      const rec = await addClass(token, link.code, link.key)
+      await refresh(token, rec.code)
+    } catch (e) {
+      if (isExpired(e)) {
+        savePendingTeach(link)
+        signedOut('Please log in again.')
+      } else setTeachError(messageOf(e, 'Could not open that class.'))
+    }
+  }
+
+  /** After login or signup: keep the session, move this device's old classes over, then open a pending link. */
+  const signedIn = async (t: Teacher) => {
+    saveTeacher(t)
+    setTeacher(t)
+    setNotice('')
+    setTeachError('')
+    const failed = await moveDeviceClasses(t.token)
+    const pending = takePendingTeach()
+    if (pending) await openLinked(t.token, pending)
+    else await refresh(t.token)
+    if (failed) {
+      setTeachError(
+        `Could not move ${failed} class${failed === 1 ? '' : 'es'} from this device to your account. ${failed === 1 ? 'It stays' : 'They stay'} on this device; log in again to retry.`,
+      )
+    }
+  }
+
+  const logOut = async () => {
+    if (teacher) await logout(teacher.token)
+    signedOut()
   }
 
   useEffect(() => {
-    if (!teach) return
-    history.replaceState(null, '', location.pathname)
-    const known = readClasses().find((c) => c.code === teach.code)
-    if (known) {
-      setSelectedCode(known.code)
+    const t = readTeacher()
+    if (!teach) {
+      if (t) refresh(t.token)
       return
     }
-    listClass(teach.code, teach.key).then(
-      (info) => addClass({ code: teach.code, key: teach.key, name: info.name, course: info.course }),
-      (e: unknown) => setTeachError(e instanceof Error ? e.message : 'Could not open that class.'),
-    )
-    // Runs once per teacher link; addClass only reads storage and sets state.
+    history.replaceState(null, '', location.pathname)
+    if (t) openLinked(t.token, teach)
+    else {
+      savePendingTeach(teach)
+      setNotice('Log in to open the class from this teacher link.')
+    }
+    // Runs once per teacher link; the helpers only read storage and set state.
   }, [teach])
 
   if (sample) {
@@ -121,37 +181,67 @@ export function ClassView({ courses, onStart, teach }: Props) {
         </p>
       )}
 
-      {classes.length > 0 && (
-        <section aria-labelledby="classes-h">
-          <h2 id="classes-h" className="section-title">
-            Your classes
-          </h2>
-          <div className="class-list">
-            {classes.map((c) => {
-              const on = c.code === selected?.code
-              return (
-                <button
-                  key={c.code}
-                  className={`class-chip${on ? ' is-on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => setSelectedCode(c.code)}
-                >
-                  {c.name} <span className="class-chip-code mono">{formatCode(c.code)}</span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
+      {teacher ? (
+        <>
+          <section className="teacher-bar" aria-label="Account">
+            <p>
+              Signed in as <strong>{teacher.username}</strong>
+            </p>
+            <button className="btn-text" onClick={logOut}>
+              Log out
+            </button>
+          </section>
+
+          {classes.length > 0 && (
+            <section aria-labelledby="classes-h">
+              <h2 id="classes-h" className="section-title">
+                Your classes
+              </h2>
+              <div className="class-list">
+                {classes.map((c) => {
+                  const on = c.code === selected?.code
+                  return (
+                    <button
+                      key={c.code}
+                      className={`class-chip${on ? ' is-on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => setSelectedCode(c.code)}
+                    >
+                      {c.name} <span className="class-chip-code mono">{formatCode(c.code)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {selected &&
+            (selectedCourse ? (
+              <ClassPanel
+                key={selected.code}
+                record={selected}
+                course={selectedCourse}
+                token={teacher.token}
+                onRemoved={() => setClasses((prev) => prev.filter((c) => c.code !== selected.code))}
+                onExpired={expired}
+              />
+            ) : (
+              <p className="section-lede">This class uses a subject this page does not have.</p>
+            ))}
+
+          <CreateClass
+            token={teacher.token}
+            courses={courseList}
+            onCreated={(rec) => {
+              setClasses((prev) => [...prev.filter((c) => c.code !== rec.code), rec])
+              setSelectedCode(rec.code)
+            }}
+            onExpired={expired}
+          />
+        </>
+      ) : (
+        <TeacherAuth notice={notice} onAuthed={signedIn} />
       )}
-
-      {selected &&
-        (selectedCourse ? (
-          <ClassPanel key={selected.code} record={selected} course={selectedCourse} onRemove={() => removeClass(selected.code)} />
-        ) : (
-          <p className="section-lede">This class uses a subject this page does not have.</p>
-        ))}
-
-      <CreateClass courses={courseList} onCreated={addClass} />
 
       <section className="review" aria-labelledby="paste-h">
         <details>
@@ -166,7 +256,7 @@ export function ClassView({ courses, onStart, teach }: Props) {
 
       <div className="report-actions">
         <button className="btn-text" onClick={() => setSample(true)}>
-          No students yet? See an example class
+          {teacher ? 'No students yet? See an example class' : 'No account yet? See an example class'}
         </button>
       </div>
     </div>
@@ -174,11 +264,11 @@ export function ClassView({ courses, onStart, teach }: Props) {
 }
 
 /** Copies a value and says so for a moment. Blocked clipboard: nothing happens, the user copies by hand. */
-function CopyButton({ value, label, quiet }: { value: string; label: string; quiet?: boolean }) {
+function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
-      className={quiet ? 'btn-text' : 'btn btn-quiet btn-sm'}
+      className="btn btn-quiet btn-sm"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value)
@@ -215,8 +305,20 @@ function latestResults(course: Course, submissions: ClassSubmission[]) {
 }
 
 /** One class: its code, the results from the server (refreshed), and the class summary. */
-function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course: Course; onRemove: () => void }) {
-  const [list, setList] = useState<ClassList | null>(null)
+function ClassPanel({
+  record,
+  course,
+  token,
+  onRemoved,
+  onExpired,
+}: {
+  record: TeacherClass
+  course: Course
+  token: string
+  onRemoved: () => void
+  onExpired: () => void
+}) {
+  const [list, setList] = useState<ClassDetail | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [updated, setUpdated] = useState<Date | null>(null)
@@ -224,15 +326,16 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setList(await listClass(record.code, record.key))
+      setList(await listClass(token, record.code))
       setUpdated(new Date())
       setError('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load this class.')
+      if (isExpired(e)) onExpired()
+      else setError(messageOf(e, 'Could not load this class.'))
     } finally {
       setLoading(false)
     }
-  }, [record.code, record.key])
+  }, [token, record.code, onExpired])
 
   useEffect(() => {
     load()
@@ -245,13 +348,15 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
   const results = useMemo(() => (list ? latestResults(course, list.submissions) : []), [course, list])
   const cls = useMemo(() => (results.length ? classFromResults(course, results) : null), [course, results])
 
-  const remove = () => {
-    if (
-      window.confirm(
-        `Remove "${record.name}" from this device? The class keeps existing on the server, so anyone with the teacher link can still open it.`,
-      )
-    )
-      onRemove()
+  const remove = async () => {
+    if (!window.confirm("Remove this class from your account? Students' results stay saved, but you won't see them here.")) return
+    try {
+      await removeClass(token, record.code)
+      onRemoved()
+    } catch (e) {
+      if (isExpired(e)) onExpired()
+      else setError(messageOf(e, 'Could not remove this class. Try again.'))
+    }
   }
 
   return (
@@ -268,10 +373,6 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
         <CopyButton value={location.origin + '/#join=' + record.code} label="Copy invite link" />
       </div>
       <p className="section-lede">Students open the link, or enter the code on the RootCause home page.</p>
-      <p className="class-meta">
-        Open this class on another device:{' '}
-        <CopyButton value={location.origin + '/#teach=' + record.code + '.' + record.key} label="Copy teacher link" quiet />
-      </p>
 
       <div className="class-actions">
         <button className="btn btn-quiet btn-sm" onClick={load} disabled={loading}>
@@ -281,7 +382,7 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
           <span className="class-meta">Updated {updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         )}
         <button className="btn-text" onClick={remove}>
-          Remove from this device
+          Remove class
         </button>
       </div>
       {error && (
@@ -305,7 +406,99 @@ function ClassPanel({ record, course, onRemove }: { record: ClassRecord; course:
   )
 }
 
-function CreateClass({ courses, onCreated }: { courses: Course[]; onCreated: (rec: ClassRecord) => void }) {
+/** The teacher login card: log in, or create an account. */
+function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teacher) => void }) {
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const isNew = mode === 'signup'
+
+  const pick = (next: 'login' | 'signup') => {
+    setMode(next)
+    setError('')
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const name = username.trim()
+    if (!name || !password) {
+      setError('Enter a username and password.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const t = isNew ? await signup(name, password) : await login(name, password)
+      setPassword('')
+      onAuthed(t)
+    } catch (err) {
+      setError(messageOf(err, 'Could not log in. Try again.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="teacher-card" aria-labelledby="account-h">
+      <h2 id="account-h" className="section-title">
+        Teacher account
+      </h2>
+      {notice && <p className="section-lede">{notice}</p>}
+      <div className="seg" role="tablist" aria-label="Account">
+        <button role="tab" aria-selected={!isNew} className={`seg-btn${isNew ? '' : ' is-on'}`} onClick={() => pick('login')}>
+          Log in
+        </button>
+        <button role="tab" aria-selected={isNew} className={`seg-btn${isNew ? ' is-on' : ''}`} onClick={() => pick('signup')}>
+          Create account
+        </button>
+      </div>
+      <form className="share teacher-form" onSubmit={submit}>
+        <div className="share-field">
+          <label htmlFor="teacher-username">Username</label>
+          <input
+            id="teacher-username"
+            autoComplete="username"
+            maxLength={60}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <div className="share-field">
+          <label htmlFor="teacher-password">Password</label>
+          <input
+            id="teacher-password"
+            type="password"
+            autoComplete={isNew ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {isNew && <p className="section-lede">No email needed. Keep your password safe: it can't be reset.</p>}
+        {error && (
+          <p role="alert" className="notes-error">
+            {error}
+          </p>
+        )}
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {isNew ? 'Create account' : 'Log in'}
+        </button>
+      </form>
+    </section>
+  )
+}
+
+function CreateClass({
+  token,
+  courses,
+  onCreated,
+  onExpired,
+}: {
+  token: string
+  courses: Course[]
+  onCreated: (rec: TeacherClass) => void
+  onExpired: () => void
+}) {
   const [name, setName] = useState('')
   const [courseId, setCourseId] = useState(courses[0].id)
   const [error, setError] = useState('')
@@ -321,10 +514,11 @@ function CreateClass({ courses, onCreated }: { courses: Course[]; onCreated: (re
     setBusy(true)
     setError('')
     try {
-      onCreated(await createClass(clean, courseId))
+      onCreated(await createClass(token, clean, courseId))
       setName('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the class. Try again.')
+      if (isExpired(err)) onExpired()
+      else setError(messageOf(err, 'Could not create the class. Try again.'))
     } finally {
       setBusy(false)
     }
