@@ -437,11 +437,19 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const isNew = mode === 'signup'
+  const wrongLogin = !isNew && error === 'Wrong username or password.'
 
   const pick = (next: 'login' | 'signup') => {
     setMode(next)
     setError('')
+  }
+
+  /** Switches to Create account, keeping the typed username and clearing the password. */
+  const createInstead = () => {
+    pick('signup')
+    setPassword('')
   }
 
   async function submit(e: FormEvent) {
@@ -492,16 +500,32 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
           <label htmlFor="teacher-password">Password</label>
           <input
             id="teacher-password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete={isNew ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((on) => !on)}
+          >
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
         </div>
         {isNew && <p className="section-lede">No email needed. Keep your password safe: it can't be reset.</p>}
         {error && (
           <p role="alert" className="notes-error">
             {error}
+          </p>
+        )}
+        {wrongLogin && (
+          <p className="section-lede">
+            No account yet?{' '}
+            <button type="button" className="btn-text" onClick={createInstead}>
+              Create one
+            </button>
           </p>
         )}
         <button className="btn btn-primary" type="submit" disabled={busy}>
