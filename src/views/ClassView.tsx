@@ -417,7 +417,7 @@ function ClassPanel({
 
       {cls ? (
         <div className="class-summary">
-          <ClassSummaryView course={course} cls={cls} simulated={false} headingLevel="h2" studentsOpen />
+          <ClassSummaryView course={course} cls={cls} simulated={false} headingLevel="h2" />
         </div>
       ) : (
         list && (
@@ -734,7 +734,6 @@ function ClassSummaryView({
   simulated,
   headingLevel,
   onStart,
-  studentsOpen,
 }: {
   course: Course
   cls: ClassSummary
@@ -742,8 +741,6 @@ function ClassSummaryView({
   /** The headline: h1 when it is the page's only heading, h2 under the intro. */
   headingLevel: 'h1' | 'h2'
   onStart?: (course: Course) => void
-  /** Show the students table already expanded. */
-  studentsOpen?: boolean
 }) {
   const Heading = headingLevel
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
@@ -953,14 +950,12 @@ function ClassSummaryView({
       </section>
 
       <section className="review students-review" aria-labelledby="students-h">
-        <details open={studentsOpen}>
+        <details open={n <= 8}>
           <summary>
             <h2 id="students-h" className="section-title">
-              Students
+              Students · {n}
             </h2>
-            <span className="review-count">
-              {n} diagnostic{n === 1 ? '' : 's'}
-            </span>
+            <span className="review-count">Table with every student, filters and search</span>
           </summary>
           <div className="student-tools">
             <div className="seg" role="group" aria-label="Show students with this root cause">
