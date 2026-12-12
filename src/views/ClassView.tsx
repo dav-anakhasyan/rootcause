@@ -17,6 +17,9 @@ import {
 } from '../lib/classApi'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
+
+/** Lower case with accents removed, so "emile" finds "Émile". */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const CLASS_KEY = 'rootcause:class'
 
 /** Codes the teacher pasted last time, or '' if none. */
@@ -544,6 +547,9 @@ function ClassSummaryView({
   const students = [...cls.students].sort(
     (a, b) => order(a.rootGaps[0]) - order(b.rootGaps[0]) || b.confidence - a.confidence,
   )
+  const [query, setQuery] = useState('')
+  const needle = fold(query.trim())
+  const shown = needle ? students.filter((s) => fold(s.name).includes(needle)) : students
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [detail, setDetail] = useState<StudentResult | null>(null)
   const openStudent = (s: StudentResult) => {
@@ -609,7 +615,7 @@ function ClassSummaryView({
                 </span>
                 <span className="cause-count mono">
                   {c.count}
-                  <span className="visually-hidden"> students</span>
+                  <span className="visually-hidden">{c.count === 1 ? ' student' : ' students'}</span>
                 </span>
               </li>
             ))}
@@ -688,6 +694,22 @@ function ClassSummaryView({
               {n} diagnostic{n === 1 ? '' : 's'}
             </span>
           </summary>
+          {n > 8 && (
+            <div className="share-field student-search">
+              <label htmlFor="student-search">Find a student</label>
+              <input
+                id="student-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+          {needle && shown.length === 0 && (
+            <p role="status" className="section-lede">
+              No student called &ldquo;{query.trim()}&rdquo;.
+            </p>
+          )}
           <div className="table-wrap">
             <table className="class-table">
               <thead>
@@ -700,11 +722,12 @@ function ClassSummaryView({
                   <th scope="col" className="num">
                     Questions
                   </th>
+                  <th scope="col">Date</th>
                   {simulated && <th scope="col">Simulation check</th>}
                 </tr>
               </thead>
               <tbody>
-                {students.map((s, i) => {
+                {shown.map((s, i) => {
                   const hit = s.rootGaps[0] ? s.trueRootGaps.includes(s.rootGaps[0]) : s.trueRootGaps.length === 0
                   return (
                     <tr key={i}>
@@ -725,6 +748,11 @@ function ClassSummaryView({
                       </td>
                       <td className="num mono">{s.rootGaps[0] ? pct(s.confidence) : '–'}</td>
                       <td className="num mono">{s.questions}</td>
+                      <td className="mono">
+                        {s.takenAt
+                          ? s.takenAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+                          : '—'}
+                      </td>
                       {simulated && (
                         <td className={hit ? 'check-ok' : 'check-miss'}>
                           {hit

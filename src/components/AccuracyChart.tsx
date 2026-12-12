@@ -135,7 +135,7 @@ export function AccuracyChart({ series, title }: { series: Series[]; title: stri
       </div>
       <details className="ac-table">
         <summary>Show as table</summary>
-        <div className="ac-table-scroll">
+        <div className="ac-table-scroll" role="region" aria-label="Accuracy table, scroll sideways" tabIndex={0}>
           <table>
             <caption className="visually-hidden">{title}</caption>
             <thead>

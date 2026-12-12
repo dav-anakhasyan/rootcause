@@ -9,6 +9,9 @@ function Formula({ tex }: { tex: string }) {
   return (
     <div
       className="formula"
+      role="region"
+      aria-label="Formula, scroll sideways"
+      tabIndex={0}
       dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { displayMode: true, throwOnError: false }) }}
     />
   )
