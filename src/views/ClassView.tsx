@@ -35,6 +35,7 @@ const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.mes
 /** Lower case with accents removed, so "emile" finds "Émile". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const CLASS_KEY = 'rootcause:class'
+type SortKey = 'name' | 'confidence' | 'date'
 
 /** Codes the teacher pasted last time, or '' if none. */
 function readCodes(): string {
@@ -766,7 +767,36 @@ function ClassSummaryView({
   )
   const [query, setQuery] = useState('')
   const needle = fold(query.trim())
-  const shown = needle ? students.filter((s) => fold(s.name).includes(needle)) : students
+  /** 'all', 'none' (no gap), or a topic id from cls.causes. */
+  const [filter, setFilter] = useState('all')
+  const activeFilter = filter === 'all' || filter === 'none' || cls.causes.some((c) => c.id === filter) ? filter : 'all'
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' } | null>(null)
+  const toggleSort = (key: SortKey) =>
+    setSort((prev) => (prev?.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))
+  const ariaSort = (key: SortKey) =>
+    sort?.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'
+  const sortMark = (key: SortKey) => (sort?.key === key ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ' ↕')
+  const matching = students.filter(
+    (s) =>
+      (activeFilter === 'all' ||
+        (activeFilter === 'none' ? s.rootGaps.length === 0 : s.rootGaps.includes(activeFilter))) &&
+      (!needle || fold(s.name).includes(needle)),
+  )
+  const shown = sort
+    ? [...matching].sort((a, b) => {
+        const sign = sort.dir === 'asc' ? 1 : -1
+        if (sort.key === 'name') return sign * a.name.localeCompare(b.name)
+        if (sort.key === 'confidence') return sign * (a.confidence - b.confidence)
+        const da = a.takenAt?.getTime()
+        const db = b.takenAt?.getTime()
+        if (da === undefined || db === undefined) return da === db ? 0 : da === undefined ? 1 : -1
+        return sign * (da - db)
+      })
+    : matching
+  const teach = cls.causes.filter((c) => c.count >= 2)
+  const alone = cls.causes
+    .filter((c) => c.count === 1)
+    .sort((a, b) => name(a.id).localeCompare(name(b.id)))
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [detail, setDetail] = useState<StudentResult | null>(null)
   const openStudent = (s: StudentResult) => {
@@ -866,37 +896,58 @@ function ClassSummaryView({
         <h2 id="groups-h" className="section-title">
           Groups
         </h2>
-        <p className="section-lede">Who to work with on each topic. Students are listed in each group they belong to.</p>
-        {cls.causes.map((c) => (
-          <div className="group" key={c.id}>
-            <h3>
-              {name(c.id)} · {howMany(c.count)}
-            </h3>
-            <p>
-              {c.students.map((s, i) => (
-                <span key={s}>
-                  {i > 0 && ', '}
-                  <button className="btn-text group-name" onClick={() => openStudent(byName.get(s)!)}>
-                    {s}
-                  </button>
-                </span>
+        <p className="section-lede">A student with two gaps is listed in each group they belong to.</p>
+
+        {teach.length > 0 && (
+          <div className="group-part">
+            <h3>Teach together</h3>
+            <div className="teach-grid">
+              {teach.map((c) => (
+                <article key={c.id} className={`teach-card${c.id === top?.id ? ' is-top' : ''}`}>
+                  <p>
+                    <strong>{name(c.id)}</strong>
+                  </p>
+                  <p className="teach-count">{howMany(c.count)}</p>
+                  <div className="pill-list">
+                    {c.students.map((s) => (
+                      <button key={s} className="pill" onClick={() => openStudent(byName.get(s)!)}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </article>
               ))}
-            </p>
+            </div>
           </div>
-        ))}
-        {noGapStudents.length > 0 && (
-          <div className="group">
-            <h3>No gap found · {noGapStudents.length}</h3>
-            <p>
-              {noGapStudents.map((s, i) => (
-                <span key={s}>
-                  {i > 0 && ', '}
-                  <button className="btn-text group-name" onClick={() => openStudent(byName.get(s)!)}>
-                    {s}
-                  </button>
-                </span>
+        )}
+
+        {alone.length > 0 && (
+          <div className="group-part">
+            <h3>Help one-on-one</h3>
+            <ul className="one-list">
+              {alone.map((c) => (
+                <li key={c.id}>
+                  <button className="btn-text group-name" onClick={() => openStudent(byName.get(c.students[0])!)}>
+                    {c.students[0]}
+                  </button>{' '}
+                  — {name(c.id)}
+                </li>
               ))}
-            </p>
+            </ul>
+          </div>
+        )}
+
+        {noGapStudents.length > 0 && (
+          <div className="group-part">
+            <h3>On track</h3>
+            <p className="section-lede">No gap found in this test.</p>
+            <div className="pill-list">
+              {noGapStudents.map((s) => (
+                <button key={s} className="pill" onClick={() => openStudent(byName.get(s)!)}>
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -911,43 +962,94 @@ function ClassSummaryView({
               {n} diagnostic{n === 1 ? '' : 's'}
             </span>
           </summary>
-          {n > 8 && (
-            <div className="share-field student-search">
-              <label htmlFor="student-search">Find a student</label>
-              <input
-                id="student-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+          <div className="student-tools">
+            <div className="seg" role="group" aria-label="Show students with this root cause">
+              <button
+                type="button"
+                className={`seg-btn${activeFilter === 'all' ? ' is-on' : ''}`}
+                aria-pressed={activeFilter === 'all'}
+                onClick={() => setFilter('all')}
+              >
+                All <span className="mono">{n}</span>
+              </button>
+              {cls.causes.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`seg-btn${activeFilter === c.id ? ' is-on' : ''}`}
+                  aria-pressed={activeFilter === c.id}
+                  onClick={() => setFilter(c.id)}
+                >
+                  {name(c.id)} <span className="mono">{c.count}</span>
+                </button>
+              ))}
+              {noGapStudents.length > 0 && (
+                <button
+                  type="button"
+                  className={`seg-btn${activeFilter === 'none' ? ' is-on' : ''}`}
+                  aria-pressed={activeFilter === 'none'}
+                  onClick={() => setFilter('none')}
+                >
+                  No gap <span className="mono">{noGapStudents.length}</span>
+                </button>
+              )}
             </div>
-          )}
-          {needle && shown.length === 0 && (
+            {n > 8 && (
+              <div className="share-field student-search">
+                <label htmlFor="student-search">Find a student</label>
+                <input
+                  id="student-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+          {shown.length === 0 && (
             <p role="status" className="section-lede">
-              No student called &ldquo;{query.trim()}&rdquo;.
+              {needle && !students.some((s) => fold(s.name).includes(needle)) ? (
+                <>No student called &ldquo;{query.trim()}&rdquo;.</>
+              ) : (
+                'No students match.'
+              )}
             </p>
           )}
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Students table">
             <table className="class-table">
               <thead>
                 <tr>
-                  <th scope="col">Student</th>
+                  <th scope="col" aria-sort={ariaSort('name')}>
+                    <button type="button" className="th-sort" onClick={() => toggleSort('name')}>
+                      Student
+                      <span aria-hidden="true">{sortMark('name')}</span>
+                    </button>
+                  </th>
                   <th scope="col">Root cause</th>
-                  <th scope="col" className="num">
-                    Confidence
+                  <th scope="col">Also</th>
+                  <th scope="col" className="num" aria-sort={ariaSort('confidence')}>
+                    <button type="button" className="th-sort" onClick={() => toggleSort('confidence')}>
+                      How sure
+                      <span aria-hidden="true">{sortMark('confidence')}</span>
+                    </button>
                   </th>
                   <th scope="col" className="num">
                     Questions
                   </th>
-                  <th scope="col">Date</th>
+                  <th scope="col" aria-sort={ariaSort('date')}>
+                    <button type="button" className="th-sort" onClick={() => toggleSort('date')}>
+                      Date
+                      <span aria-hidden="true">{sortMark('date')}</span>
+                    </button>
+                  </th>
                   {simulated && <th scope="col">Simulation check</th>}
                 </tr>
               </thead>
               <tbody>
-                {shown.map((s, i) => {
+                {shown.map((s) => {
                   const hit = s.rootGaps[0] ? s.trueRootGaps.includes(s.rootGaps[0]) : s.trueRootGaps.length === 0
                   return (
-                    <tr key={i}>
+                    <tr key={s.name}>
                       <th scope="row">
                         <button className="btn-text" onClick={() => openStudent(s)}>
                           {s.name}
@@ -955,14 +1057,12 @@ function ClassSummaryView({
                       </th>
                       <td>
                         {s.rootGaps.length ? (
-                          <>
-                            <strong>{name(s.rootGaps[0])}</strong>
-                            {s.rootGaps.slice(1).map((id) => `, ${name(id)}`)}
-                          </>
+                          <strong>{name(s.rootGaps[0])}</strong>
                         ) : (
                           <span className="muted">No gap found</span>
                         )}
                       </td>
+                      <td>{s.rootGaps.slice(1).map(name).join(', ')}</td>
                       <td className="num mono">{s.rootGaps[0] ? pct(s.confidence) : '–'}</td>
                       <td className="num mono">{s.questions}</td>
                       <td className="mono">
@@ -1000,8 +1100,7 @@ function ClassSummaryView({
               of the class, the way a hard week shows up in a real course.
             </p>
             <p>
-              With a real class, every student takes the same five-minute diagnostic and the results land here. Collecting
-              results needs accounts and storage, which this hackathon build does not include yet.
+              With a real class, every student takes the same five-minute diagnostic and the results land here. Teachers sign in, create a class and share its code; each student&apos;s result lands here by itself.
             </p>
             {onStart && (
               <div className="report-actions">

@@ -707,7 +707,8 @@ main {
   padding: 0.25rem 0;
 }
 .formula:focus-visible,
-.ac-table-scroll:focus-visible {
+.ac-table-scroll:focus-visible,
+.table-wrap:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -1031,15 +1032,92 @@ main {
   text-align: right;
   color: var(--ink-2);
 }
-.group {
-  margin-block: 1rem;
+.group-part {
+  margin-top: 1.5rem;
 }
-.group h3 {
+.group-part > h3 {
   font-size: 1rem;
-  margin-bottom: 0.25rem;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+.teach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+.teach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.teach-card.is-top {
+  border-color: var(--pen);
+}
+.teach-count {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.pill {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.pill:hover {
+  border-color: var(--line-strong);
+}
+.one-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.one-list li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.925rem;
 }
 .group-name {
   padding: 0;
+}
+.student-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+.student-tools .seg {
+  align-self: auto;
+}
+.th-sort {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+.th-sort:hover {
+  color: var(--ink);
+}
+.th-sort span {
+  color: var(--ink-3);
 }
 .student-dialog {
   max-width: min(900px, 94vw);
@@ -1214,7 +1292,8 @@ main {
 }
 .share input,
 .share select,
-.join-form input {
+.join-form input,
+.student-search input {
   min-height: 44px;
   padding: 0 0.9rem;
   font: inherit;
@@ -1227,13 +1306,17 @@ main {
 }
 .share input:focus,
 .share select:focus,
-.join-form input:focus {
+.join-form input:focus,
+.student-search input:focus {
   outline: 2px solid var(--pen);
   outline-offset: 1px;
 }
 .share-field input,
 .share-field select {
   width: min(100%, 18rem);
+}
+.student-search {
+  gap: 0.4rem;
 }
 .share-more {
   margin-top: 0.25rem;
