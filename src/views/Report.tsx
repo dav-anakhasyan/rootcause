@@ -16,7 +16,7 @@ function list(names: string[]): string {
 
 function short(names: string[]): string {
   if (names.length <= 3) return list(names)
-  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} other concepts`
+  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} other topics`
 }
 
 /** The automatic send of a result to a joined class. */
@@ -178,7 +178,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
           </p>
         )}
         {allGood ? (
-          <h1 className="display">No gaps found. You look solid across all {course.concepts.length} concepts.</h1>
+          <h1 className="display">No gaps found. You look solid across all {course.concepts.length} topics.</h1>
         ) : root.length > 0 ? (
           <h1 className="display">
             {root.length === 1 ? (
@@ -251,7 +251,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
         )}
       </section>
 
-      <section className="report-graph" aria-label="Your prerequisite map">
+      <section className="report-graph" aria-label="Your map of topics">
         <h2 className="section-title">Your map of topics</h2>
         <ConceptGraph
           course={course}

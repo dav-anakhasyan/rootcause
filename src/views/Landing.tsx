@@ -228,12 +228,12 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
       <section className="hero">
         <div className="hero-copy">
           <h1 className="display">
-            You keep missing eigenvalue questions. <em>The problem might be determinants.</em>
+            Find the one topic behind your wrong answers. <em>Ten questions, five minutes.</em>
           </h1>
           <p className="lede">
-            RootCause asks you about ten questions, each picked to be the most informative one at that moment. It
-            then reasons over the prerequisite map of your course to find the concept that is actually broken, and
-            tells you what to study first.
+            RootCause asks you about ten questions, picking each one to tell it the most about you at that moment. It
+            then looks at which topics depend on which, finds the topic you have not learned, and tells you what to
+            study first.
           </p>
           <div className="hero-start">
             <p className="hero-start-label">Choose a subject to start</p>
@@ -249,6 +249,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
                 <span className="subject-chip-meta">Built from your own notes</span>
               </a>
             </div>
+            <p className="subject-hint">At school? Choose Algebra foundations. At university? Choose Linear Algebra.</p>
             {joinForm}
           </div>
           <div className="hero-actions">
@@ -266,7 +267,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
         <div className="hero-graph" aria-label="Example diagnosis">
           <p className="hero-graph-note">
             Example from linear algebra: a student who never really learned determinants. After {ex.asked} answers
-            RootCause circles the cause, and hatches what it blocks.
+            RootCause circles the cause, and shades the topics it holds back.
           </p>
           <ConceptGraph course={course} mastery={ex.mastery} rootGapProbability={ex.root} />
         </div>
@@ -302,7 +303,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
           <li>
             <div>
               <h3>Anything else</h3>
-              <p>Paste your notes; Gemini builds the map and questions, RootCause runs the diagnosis.</p>
+              <p>Paste your notes. Google's AI builds the map and questions, then RootCause runs the diagnosis.</p>
             </div>
             <a className="btn btn-quiet" href="#notes">
               Use my notes
@@ -311,7 +312,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
           <li>
             <div>
               <h3>Teaching a class?</h3>
-              <p>See which concept to re-teach: every student's root cause on one page.</p>
+              <p>See which topic to re-teach: every student's root cause on one page.</p>
             </div>
             <a className="btn btn-quiet" href="#class">
               Open the class view
@@ -328,15 +329,15 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
           <li>
             <h3>Answer</h3>
             <p>
-              Each question is chosen to shrink the uncertainty about what you know, so you never sit through thirty
+              Each question is picked to tell RootCause the most about what you know, so you never sit through thirty
               questions on things you clearly understand.
             </p>
           </li>
           <li>
             <h3>Infer</h3>
             <p>
-              A wrong answer on eigenvalues is evidence about determinants too. Exact Bayesian inference over the
-              prerequisite graph weighs every answer against every concept.
+              A wrong answer on eigenvalues is also a hint about determinants. After every answer, RootCause re-scores
+              every topic, using the map of which topics need which.
             </p>
           </li>
           <li>

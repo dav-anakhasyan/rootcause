@@ -220,18 +220,19 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave, initialHi
               {recheck ? ` of ${poolIds.size}` : ` of at most ${DEFAULT_POLICY.maxQuestions}`}
             </span>
           </span>
-          <span className="certainty" title="How much of the initial uncertainty has been resolved">
-            <span className="certainty-label">Diagnosis certainty</span>
-            <span className="certainty-bar" role="progressbar" aria-valuenow={Math.round(certainty * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Diagnosis certainty">
+          <span className="certainty" title="How sure we are about the cause. Grows as you answer.">
+            <span className="certainty-label">How sure we are</span>
+            <span className="certainty-bar" role="progressbar" aria-valuenow={Math.round(certainty * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="How sure we are">
               <span className="certainty-fill" style={{ transform: `scaleX(${certainty.toFixed(3)})` }} />
             </span>
             <span className="mono certainty-pct">{Math.round(certainty * 100)}%</span>
+            <span className="certainty-hint">Grows as you answer.</span>
           </span>
         </div>
 
         <p className="quiz-why">
-          Tests <strong>{conceptNames.join(' + ')}</strong>. Chosen because its answer will tell RootCause the most about
-          you right now (<span className="mono">{current.gain.toFixed(2)}</span> bits).
+          Tests <strong>{conceptNames.join(' + ')}</strong>. Chosen because its answer will tell us the most about you
+          right now.
         </p>
 
         <h1 id="q-prompt" className="quiz-prompt" key={q.id}>

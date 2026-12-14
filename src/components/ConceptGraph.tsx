@@ -14,7 +14,7 @@ export function nodeState(mastery: number, rootProb: number): NodeState {
 
 const STATE_LABEL: Record<NodeState, string> = {
   root: 'Root cause',
-  blocked: 'Gap, blocked by a prerequisite',
+  blocked: 'Gap, blocked by a topic you need first',
   known: 'Known',
   unsure: 'Not sure yet',
 }

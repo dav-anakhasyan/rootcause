@@ -267,13 +267,9 @@ export function ClassView({ courses, onStart, teach }: Props) {
         </>
       )}
 
-      <section className="review" aria-labelledby="paste-h">
+      <section className="old-way">
         <details>
-          <summary>
-            <h2 id="paste-h" className="section-title">
-              Have codes from students instead? Paste them
-            </h2>
-          </summary>
+          <summary className="btn-text old-way-summary">Old way: paste student codes without an account</summary>
           <MyClass courses={courseList} />
         </details>
       </section>
@@ -845,7 +841,7 @@ function ClassSummaryView({
         {focus === 'whole-class' && top && (
           <p className="lede">
             It holds back {top.count} of {n} student{n === 1 ? '' : 's'}
-            {top.blocks > 0 && `, and ${top.blocks} concept${top.blocks > 1 ? 's' : ''} in the course build on it`}.
+            {top.blocks > 0 && `, and ${top.blocks} topic${top.blocks > 1 ? 's' : ''} in the course build on it`}.
             {second && ` Next is ${name(second.id)} (${howMany(second.count)}).`}
             {cls.mostMissed && descendants(course, top.id).has(cls.mostMissed) && (
               <>
@@ -865,7 +861,7 @@ function ClassSummaryView({
             below show who needs what.
           </p>
         )}
-        {focus === 'none' && <p className="lede">Every student looks solid on the concepts tested.</p>}
+        {focus === 'none' && <p className="lede">Every student looks solid on the topics tested.</p>}
       </section>
 
       <div className="class-grid">
@@ -899,15 +895,15 @@ function ClassSummaryView({
           </ul>
         </section>
 
-        <section className="report-graph" aria-label="Class prerequisite map">
+        <section className="report-graph" aria-label="Class map of topics">
           <ConceptGraph
             course={course}
             mastery={cls.mastery}
             rootGapProbability={rootProb}
             caption={
               focus === 'groups'
-                ? 'Percentages: average probability that a student in this class knows the concept. Circled: gaps shared by two or more students.'
-                : 'Percentages: average probability that a student in this class knows the concept. Circled: the most common root cause.'
+                ? 'Percentages: average probability that a student in this class knows the topic. Circled: gaps shared by two or more students.'
+                : 'Percentages: average probability that a student in this class knows the topic. Circled: the most common root cause.'
             }
           />
         </section>

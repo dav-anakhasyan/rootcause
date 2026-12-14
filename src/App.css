@@ -311,6 +311,22 @@ main {
   min-width: 4ch;
   text-align: right;
 }
+.certainty-hint {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+.old-way {
+  margin-top: 1.5rem;
+}
+.old-way-summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.subject-hint {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
 .quiz-why {
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -701,6 +717,24 @@ main {
 .how-note {
   font-size: 0.9rem;
   color: var(--ink-2);
+}
+.how-plain {
+  max-width: 60ch;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin-top: 0.5rem;
+}
+.how-maths {
+  font-size: 0.9rem;
+}
+.how-maths > summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.how-maths[open] > summary {
+  margin-bottom: 0.5rem;
 }
 .formula {
   overflow-x: auto;

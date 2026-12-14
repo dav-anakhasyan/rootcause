@@ -34,7 +34,7 @@ export function Poster({ course }: { course: Course }) {
           You keep missing eigenvalue questions. <em>The problem might be determinants.</em>
         </h1>
         <p className="poster-sub">
-          An adaptive quiz + exact Bayesian inference over the prerequisite map finds the concept behind your
+          An adaptive quiz + exact probability updating over the topic map finds the topic behind your
           mistakes.
         </p>
         <p className="poster-stat">
