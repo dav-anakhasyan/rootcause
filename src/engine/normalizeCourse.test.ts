@@ -70,6 +70,6 @@ describe('normalizeCourse', () => {
     })
     expect(new Set(course.concepts.map((x) => x.id)).size).toBe(course.concepts.length)
     expect(course.questions.filter((x) => x.concepts[0] === 'x')).toHaveLength(2)
-    expect(() => normalizeCourse({ title: 'T', concepts: [c('a')], questions: [q('a')] })).toThrow(/usable concept/)
+    expect(() => normalizeCourse({ title: 'T', concepts: [c('a')], questions: [q('a')] })).toThrow(/usable topic/)
   })
 })

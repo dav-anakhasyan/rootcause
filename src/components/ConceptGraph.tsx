@@ -53,7 +53,7 @@ export function ConceptGraph({ course, mastery, rootGapProbability, focus = [], 
         className="cg-scroll"
         tabIndex={0}
         role="region"
-        aria-label="Concept map (scroll sideways to see all)"
+        aria-label="Topic map (scroll sideways to see all)"
       >
       <svg
         viewBox={`0 0 ${layout.width} ${layout.height}`}

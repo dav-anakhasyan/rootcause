@@ -88,15 +88,15 @@ export function normalizeCourse(draft: DraftCourse): Course {
 
   if (keep.length < MIN_CONCEPTS) {
     throw new Error(
-      `Only ${keep.length} usable concept${keep.length === 1 ? '' : 's'} could be built from these notes. Try longer or more structured notes.`,
+      `Only ${keep.length} usable topic${keep.length === 1 ? '' : 's'} could be built from these notes. Try longer or more structured notes.`,
     )
   }
-  if (keep.length > MAX_CONCEPTS) throw new Error('Too many concepts')
+  if (keep.length > MAX_CONCEPTS) throw new Error('Too many topics')
 
   return {
     id: `custom-${slug(draft.title)}`,
     title: draft.title.trim() || 'Your notes',
-    subtitle: draft.subtitle?.trim() || `From your notes · ${keep.length} concepts`,
+    subtitle: draft.subtitle?.trim() || `From your notes · ${keep.length} ${keep.length === 1 ? 'topic' : 'topics'}`,
     concepts: keep.map(({ id, name, prereqs, summary, example }) => ({
       id,
       name,

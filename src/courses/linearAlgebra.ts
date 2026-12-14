@@ -5,7 +5,7 @@ const r = String.raw
 export const linearAlgebra: Course = {
   id: 'linear-algebra',
   title: 'Linear Algebra',
-  subtitle: 'First-year university · 12 concepts',
+  subtitle: 'First-year university · 12 topics',
   concepts: [
     {
       id: 'vectors',

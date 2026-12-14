@@ -5,7 +5,7 @@ const r = String.raw
 export const algebra: Course = {
   id: 'algebra',
   title: 'Algebra foundations',
-  subtitle: 'Secondary school · 11 concepts',
+  subtitle: 'Secondary school · 11 topics',
   concepts: [
     {
       id: 'integers',
