@@ -136,3 +136,4 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 ### Clean-up of the 15 Dec walk-through data
 - Deleted: class ACF-SUW ("Walk Test 10A Algebra") with `classes/ACFSUW/` (meta.json and the `s/` folder with three students' results), and teacher file `teachers/84090177…c80.json` (`walk-teacher-ann`).
 - Still in storage: `classes/B8G27M/` only. Nothing else was removed.
+- Later, on David's explicit yes: deleted `classes/B8G27M/` (its `s/` folder and `meta.json`). The live store now has no classes and no teacher accounts.
