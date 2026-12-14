@@ -231,7 +231,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
             Find the one topic behind your wrong answers.
           </h1>
           <p className="lede">
-            RootCause asks you about ten questions, picking each one to tell it the most about you at that moment. It
+            RootCause asks you up to 15 questions, picking each one to tell it the most about you at that moment. It
             then looks at which topics depend on which, finds the topic you have not learned, and tells you what to
             study first.
           </p>

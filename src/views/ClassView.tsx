@@ -1133,7 +1133,7 @@ function ClassSummaryView({
           </>
         ) : (
           <p>
-            These are your students' real answers. Each result holds the student's name and their answers, nothing else.
+            These are your students' real answers. Each result holds the student's name and their answers, nothing else. There is one row per name: if a student retakes the test, the newest result is shown. Two different students with the same name will share one row, so ask them to add a surname or initial.
           </p>
         )}
       </section>

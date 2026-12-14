@@ -292,6 +292,9 @@ main {
   gap: 0.6rem;
   color: var(--ink-2);
 }
+.certainty-label {
+  white-space: nowrap;
+}
 .certainty-bar {
   width: 120px;
   height: 6px;
