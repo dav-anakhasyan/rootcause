@@ -68,3 +68,38 @@ Local dev server, local in-memory data. Teacher `test-teacher-anna`, class 9A Al
 | F5 | Not changed: the method text is still dense. Shortening it is a wording decision for the author |
 | F6 | Info only, not changed |
 | F7 | Clarified, not changed in behaviour: the teacher page now says one row per name and newest result wins. Two students with the same name still share a row. A real fix needs a student ID |
+
+## Live site run (rootcause-seven.vercel.app), 14 Dec 2026
+
+Approved by David. Test data was named QA and removed at the end.
+
+| Role | What was done | Result |
+|---|---|---|
+| Teacher (adult, low tech) | Created account `qa-teacher-linda`, class "QA Test 9B Algebra" (Algebra foundations) | Works. Class code shown with copy buttons |
+| Teacher login | Wrong password, then correct password | Wrong: "Wrong username or password." with a link to create an account. Correct: signed in |
+| Student 15, phone (375px) | Joined by code, typed name, took the test (14 questions) | Works. Sent to class, diagnosis shown |
+| Student 19, university | No class, Linear Algebra test (15 questions) | Works. Diagnosis: 2 gaps (Vectors & linear combinations, Dot product) |
+| Student 12, with a parent on desktop | Joined by code, took the test (15 questions) | Works. Same two gaps as the 15-year-old |
+| Teacher view | Class table, groups, root gap advice | Correct: "Re-teach Negative numbers first", Fractions second, both students in both groups |
+
+Answers in the tests were chosen by a script (DOM clicks on the real answer buttons), not by a human. A parent helping a child was not played by a person.
+
+### Problems found on the live site
+
+| ID | Severity | Problem | Evidence |
+|---|---|---|---|
+| L1 | High | "Remove class" hides the class from the teacher but leaves its files in storage: `classes/{code}/meta.json` and the `s/` folder with every student's answers stay in the Blob store. The removed class is gone from the teacher's list, so the teacher cannot see or undo it | After Remove class, Vercel Blob still listed `classes/XTNR5U/` with `meta.json` and `s/` |
+| L2 | Medium | There is no way for a teacher to delete their own account. Cleaning up the test account needed the Vercel dashboard | Teacher API has no delete action |
+| L3 | Info | The "Remove class" step uses a browser confirm(). The test pane cancels confirm() dialogs, so this is not a site bug, but a real user sees the prompt normally | Pane note after the click |
+
+### Checks that could not be done on the live site
+
+- **axe-core on the live site:** blocked by the site's Content-Security-Policy (`script-src 'self'`). This is a deliberate security setting, so I did not loosen it. The same code passed axe on localhost earlier (section above).
+- **Console on the live site:** only 401 responses (one from the wrong-password test, one from the logged-out teacher check) and the CSP block from my axe attempt. No application errors.
+- **LCP, CLS, INP:** not measured. The browser pane does not report those entries.
+- **45-year-old teacher as a separate person:** not done. The teacher role was played once, with the low-tech adult profile.
+
+### Clean-up
+
+- Deleted: class XTN-R5U (`QA Test 9B Algebra`) with its results, the storage folder `classes/XTNR5U/`, and teacher file `teachers/74f21cc3…4fd6.json` (`qa-teacher-linda`).
+- Not touched: `classes/B8G27M/` and everything else in the store.
