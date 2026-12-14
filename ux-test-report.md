@@ -138,3 +138,4 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 - Still in storage: `classes/B8G27M/` only. Nothing else was removed.
 - Later, on David's explicit yes: deleted `classes/B8G27M/` (its `s/` folder and `meta.json`). The live store now has no classes and no teacher accounts.
 - Also deleted 6 session records in `sessions/` (login tokens of the walk-through teachers and earlier QA teacher logins). Four files were left and are not known to be ours: two from about 1 hour ago, one from about 4 hours ago, one from 3 days ago. Waiting for David's decision.
+- Final clean-up, on David's instruction to remove everything left from the tests: deleted the last 4 session records. The live blob store `rootcause-classes` is now empty: no classes, no teacher accounts, no session records.
