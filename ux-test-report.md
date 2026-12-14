@@ -132,3 +132,7 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 - A separate 45-year-old teacher persona (only one teacher account was used).
 - Real people.
 - LCP, CLS, INP (the pane does not report them).
+
+### Clean-up of the 15 Dec walk-through data
+- Deleted: class ACF-SUW ("Walk Test 10A Algebra") with `classes/ACFSUW/` (meta.json and the `s/` folder with three students' results), and teacher file `teachers/84090177…c80.json` (`walk-teacher-ann`).
+- Still in storage: `classes/B8G27M/` only. Nothing else was removed.
