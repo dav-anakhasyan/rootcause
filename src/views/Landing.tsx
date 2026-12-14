@@ -228,7 +228,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
       <section className="hero">
         <div className="hero-copy">
           <h1 className="display">
-            Find the one topic behind your wrong answers. <em>Ten questions, five minutes.</em>
+            Find the one topic behind your wrong answers.
           </h1>
           <p className="lede">
             RootCause asks you about ten questions, picking each one to tell it the most about you at that moment. It
