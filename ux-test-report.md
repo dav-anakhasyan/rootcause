@@ -103,3 +103,32 @@ Answers in the tests were chosen by a script (DOM clicks on the real answer butt
 
 - Deleted: class XTN-R5U (`QA Test 9B Algebra`) with its results, the storage folder `classes/XTNR5U/`, and teacher file `teachers/74f21cc3…4fd6.json` (`qa-teacher-linda`).
 - Not touched: `classes/B8G27M/` and everything else in the store.
+
+## Full walk-through, 15 Dec 2026 (live site)
+
+Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk Test 10A Algebra" (code ACF-SUW), students Walk Mia 15, Walk Ben 12, and one student with no class (Linear Algebra). This data is still on the live site.
+
+### What works
+- Teacher sign-up, sign-in, wrong-password message, short-password message, empty class name check.
+- Student: wrong code message ("No class with this code"), empty name check ("Enter your name."), join, test (11 to 15 questions), result sent to the class.
+- Result page: "Check me again on Negative numbers" re-check runs with 3 questions and reports the change in certainty.
+- Teacher table, root-cause groups, "Re-teach ... first".
+- "Watch a demo student" runs a simulated student.
+- Your notes: sample notes load, "Build my diagnostic" creates a map (took more than a minute; the page shows progress).
+- Mobile and desktop widths: no sideways page scroll (checked earlier on the same code).
+
+### Gaps and problems
+| ID | Severity | Problem |
+|---|---|---|
+| W1 | High | Teacher page can show "Your classes" empty after a reload in the same browser where a student has just taken a test. The class is still on the server. Logging out and back in shows it again. Seen once; not reproduced in a clean reload |
+| W2 | Medium | No teacher password reset. A forgotten password means a new account, and the old classes cannot be reached. The page does say "it can't be reset", but there is no way out |
+| W3 | Medium | No teacher account deletion, and "Remove class" leaves the class files in storage (see L1 in the earlier section) |
+| W4 | Medium | The landing said "About 10 questions" in the hero note after the earlier fix. Fixed in this round (commit 22f5e73) |
+| W5 | Low | Notes build takes over a minute with no time estimate beyond "usually under a minute" |
+| W6 | Low | The "Copy code for my teacher" button and "Old way" paste flow were not tested end to end (the clipboard cannot be read from the pane) |
+| W7 | Info | Students with the same name share one row in the teacher table (F7 in the earlier report) |
+
+### Not tested in this round
+- A separate 45-year-old teacher persona (only one teacher account was used).
+- Real people.
+- LCP, CLS, INP (the pane does not report them).
