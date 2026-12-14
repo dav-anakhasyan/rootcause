@@ -256,7 +256,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
             <button className="btn btn-quiet" onClick={onDemo}>
               Watch a demo student
             </button>
-            <p className="hero-meta">About 10 questions · 5 minutes · no sign-up. The demo answers on its own in 30 seconds.</p>
+            <p className="hero-meta">Up to 15 questions · about 5 minutes · no sign-up. The demo answers on its own in 30 seconds.</p>
           </div>
           {last && (
             <p className="hero-last">
