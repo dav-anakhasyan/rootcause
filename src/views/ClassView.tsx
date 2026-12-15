@@ -285,21 +285,32 @@ export function ClassView({ courses, onStart, teach }: Props) {
 
 /** Copies a value and says so for a moment. Blocked clipboard: nothing happens, the user copies by hand. */
 function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false)
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   return (
     <button
       className="btn btn-quiet btn-sm"
       onClick={async () => {
+        let ok = false
         try {
           await navigator.clipboard.writeText(value)
-          setCopied(true)
-          setTimeout(() => setCopied(false), 2000)
+          ok = true
         } catch {
-          // Clipboard blocked: nothing to show.
+          // Clipboard API blocked: try the older copy command.
+          const ta = document.createElement('textarea')
+          ta.value = value
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          ok = document.execCommand('copy')
+          document.body.removeChild(ta)
         }
+        setState(ok ? 'copied' : 'failed')
+        setTimeout(() => setState('idle'), 2500)
       }}
     >
-      {copied ? 'Copied' : label}
+      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy blocked: copy by hand' : label}
     </button>
   )
 }
