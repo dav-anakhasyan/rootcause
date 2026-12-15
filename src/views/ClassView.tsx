@@ -5,7 +5,7 @@ import { classFromResults, simulateClass, type ClassSummary, type StudentResult 
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
-import { formatCode, type ClassSubmission } from '../lib/classApi'
+import { classInfo, formatCode, submitResult, type ClassSubmission } from '../lib/classApi'
 import { readClasses } from '../lib/classApi'
 import {
   addClass,
@@ -658,7 +658,7 @@ function SampleClass({ courses, onStart, onBack }: Props & { onBack: () => void 
 /** Parses the pasted codes: one per line, blank lines ignored, bad lines reported with their line number. */
 function parseCodes(text: string, courses: Course[]) {
   const errors: string[] = []
-  const decoded: ReturnType<typeof decodeStudentCode>[] = []
+  const decoded: (ReturnType<typeof decodeStudentCode> & { raw: string })[] = []
   const seenCodes = new Set<string>()
   text.split('\n').forEach((line, i) => {
     if (!line.trim()) return
@@ -671,7 +671,7 @@ function parseCodes(text: string, courses: Course[]) {
       seenCodes.add(token)
     }
     try {
-      decoded.push(decodeStudentCode(line, courses))
+      decoded.push({ ...decodeStudentCode(line, courses), raw: token ?? line.trim() })
     } catch (e) {
       errors.push(`Line ${i + 1}: ${e instanceof Error ? e.message : 'This code is damaged'}`)
     }
@@ -688,7 +688,14 @@ function parseCodes(text: string, courses: Course[]) {
     seen.set(d.name, k + 1)
     return { name: k ? `${d.name} (${k + 1})` : d.name, answers: d.answers, takenAt: d.takenAt }
   })
-  return { course, results, errors, ignored: decoded.length - valid.length, ignoredTitle }
+  return {
+    course,
+    results,
+    raws: valid.map((d) => d.raw),
+    errors,
+    ignored: decoded.length - valid.length,
+    ignoredTitle,
+  }
 }
 
 function MyClass({ courses }: { courses: Course[] }) {
@@ -696,6 +703,35 @@ function MyClass({ courses }: { courses: Course[] }) {
   const [shown, setShown] = useState(readCodes)
   const parsed = useMemo(() => parseCodes(shown, courses), [shown, courses])
   const cls = useMemo(() => (parsed.course ? classFromResults(parsed.course, parsed.results) : null), [parsed])
+  const [classCode, setClassCode] = useState(() => readClasses()[0]?.code ?? '')
+  const [saving, setSaving] = useState(false)
+  const [saveMsg, setSaveMsg] = useState('')
+
+  async function saveToClass() {
+    if (!parsed.course || parsed.raws.length === 0) return
+    setSaving(true)
+    setSaveMsg('')
+    try {
+      const info = await classInfo(classCode)
+      if (info.course !== parsed.course.id) {
+        setSaveMsg(`That class is for another subject. These codes are for ${parsed.course.title}.`)
+        return
+      }
+      let saved = 0
+      for (const raw of parsed.raws) {
+        await submitResult(classCode, info.name, raw)
+        saved++
+      }
+      setSaveMsg(`Saved ${saved} student${saved === 1 ? '' : 's'} to class ${formatCode(classCode.replace(/[^A-Z0-9]/gi, '').toUpperCase())}. Open it under Your classes.`)
+      setText('')
+      setShown('')
+      saveCodes('')
+    } catch (e) {
+      setSaveMsg(e instanceof Error ? e.message : 'Could not save. Try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <>
@@ -733,6 +769,29 @@ function MyClass({ courses }: { courses: Course[] }) {
             Clear
           </button>
         </div>
+        {parsed.course && parsed.raws.length > 0 && (
+          <div className="report-actions">
+            <label htmlFor="save-class-code" className="class-label">
+              Class code
+            </label>
+            <input
+              id="save-class-code"
+              className="class-codes"
+              style={{ minHeight: 0, height: 'auto', maxWidth: '12rem' }}
+              placeholder="ABC-DEF"
+              value={classCode}
+              onChange={(e) => setClassCode(e.target.value)}
+            />
+            <button className="btn btn-primary" disabled={saving || !classCode.trim()} onClick={saveToClass}>
+              {saving ? 'Saving…' : 'Save these to my class'}
+            </button>
+          </div>
+        )}
+        {saveMsg && (
+          <p role="status" className="section-lede">
+            {saveMsg}
+          </p>
+        )}
         {parsed.errors.length > 0 && (
           <ul className="class-errors" role="alert">
             {parsed.errors.map((e) => (
