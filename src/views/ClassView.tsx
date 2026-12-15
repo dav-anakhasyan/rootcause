@@ -1047,6 +1047,25 @@ function ClassSummaryView({
               )}
             </p>
           )}
+          <ul className="student-cards" aria-label="Students, one card each">
+            {shown.map((s) => (
+              <li key={s.name}>
+                <button className="student-card" onClick={() => openStudent(s)}>
+                  <span className="student-card-name">{s.name}</span>
+                  <span className="student-card-gap">
+                    {s.rootGaps.length ? name(s.rootGaps[0]) : 'No gap found'}
+                  </span>
+                  <span className="student-card-meta mono">
+                    {s.rootGaps[0] ? `${pct(s.confidence)} sure · ` : ''}
+                    {s.questions} questions
+                    {s.takenAt
+                      ? ` · ${s.takenAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+                      : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Students table">
             <table className="class-table">
               <thead>
