@@ -277,7 +277,6 @@ function MainApp() {
 
       <footer className="footer">
         <span>RootCause · built for Ryze Hacks 2026, AI in Education</span>
-        <a href="#how">Method &amp; evaluation</a>
       </footer>
     </div>
   )
