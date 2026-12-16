@@ -139,3 +139,8 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 - Later, on David's explicit yes: deleted `classes/B8G27M/` (its `s/` folder and `meta.json`). The live store now has no classes and no teacher accounts.
 - Also deleted 6 session records in `sessions/` (login tokens of the walk-through teachers and earlier QA teacher logins). Four files were left and are not known to be ours: two from about 1 hour ago, one from about 4 hours ago, one from 3 days ago. Waiting for David's decision.
 - Final clean-up, on David's instruction to remove everything left from the tests: deleted the last 4 session records. The live blob store `rootcause-classes` is now empty: no classes, no teacher accounts, no session records.
+
+### 16 Dec: live check of the new class-view features
+- Created a test class TXPKAS on the live site, pasted one student code in "Old way", saved it to the class: "Saved 1 student to class TXP-KAS". Works.
+- Deleted the test class folder `classes/TXPKAS/` right after the check. Kept: class 749B2Z (teacher ANNA), as David asked.
+- Repo: removed the second subject list on the landing page (duplicate of the subject cards at the top). Commit 8250a7d.
