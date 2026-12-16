@@ -282,45 +282,6 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
         </p>
       </section>
 
-      <section className="subjects" aria-labelledby="subjects-h">
-        <h2 id="subjects-h" className="section-title">
-          Pick a subject
-        </h2>
-        <ul className="subject-list">
-          {courses.map((c) => (
-            <li key={c.id}>
-              <div>
-                <h3>{c.title}</h3>
-                <p>
-                  {c.subtitle} · {c.concepts.slice(0, 4).map((x) => x.name).join(', ')}…
-                </p>
-              </div>
-              <button className="btn btn-quiet" onClick={() => onStart(c)}>
-                Start
-              </button>
-            </li>
-          ))}
-          <li>
-            <div>
-              <h3>Anything else</h3>
-              <p>Paste your notes. Google's AI builds the map and questions, then RootCause runs the diagnosis.</p>
-            </div>
-            <a className="btn btn-quiet" href="#notes">
-              Use my notes
-            </a>
-          </li>
-          <li>
-            <div>
-              <h3>Teaching a class?</h3>
-              <p>See which topic to re-teach: every student's root cause on one page.</p>
-            </div>
-            <a className="btn btn-quiet" href="#class">
-              Open the class view
-            </a>
-          </li>
-        </ul>
-      </section>
-
       <section className="steps" aria-labelledby="steps-h">
         <h2 id="steps-h" className="section-title">
           A symptom is not a cause
