@@ -148,3 +148,10 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 ### 17 Dec: full clean-up of the live store
 - On David's instruction, removed everything in the blob store `rootcause-classes`: the last teacher file, the last session files, and class 749B2Z (teacher ANNA) with its students' results.
 - The store now shows "There are no blobs in this store yet".
+
+### 17 Dec: final live check of teacher features (with David's yes)
+- Created a test teacher and class on the live site, saved one test student through "Old way", checked the result as a teacher.
+- Checked: one student card per student with the main gap, confidence, questions and date; a click opens that student's map (with the map shown); Refresh works.
+- Copy code: when the browser blocks the clipboard, the button now shows "Copy blocked: copy by hand" instead of silently doing nothing. Verified on live.
+- Console on the current page: no errors. Earlier errors came from the 404 test page and from the browser pane's own scripts.
+- Clean-up: deleted the test teacher file, the test class folder and the test session file. The live blob store is empty again ("There are no blobs in this store yet").
