@@ -144,3 +144,7 @@ Visible in the browser pane. Test data: teacher `walk-teacher-ann`, class "Walk 
 - Created a test class TXPKAS on the live site, pasted one student code in "Old way", saved it to the class: "Saved 1 student to class TXP-KAS". Works.
 - Deleted the test class folder `classes/TXPKAS/` right after the check. Kept: class 749B2Z (teacher ANNA), as David asked.
 - Repo: removed the second subject list on the landing page (duplicate of the subject cards at the top). Commit 8250a7d.
+
+### 17 Dec: full clean-up of the live store
+- On David's instruction, removed everything in the blob store `rootcause-classes`: the last teacher file, the last session files, and class 749B2Z (teacher ANNA) with its students' results.
+- The store now shows "There are no blobs in this store yet".
