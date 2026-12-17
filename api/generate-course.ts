@@ -66,7 +66,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!apiKey) return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
 
   try {
-    return Response.json(await generateCourse(notes, new GoogleGenAI({ apiKey }), file))
+    // One attempt per call and a 90 s cap: retries are handled once, in withRetry, so a
+    // slow or overloaded model fails in bounded time instead of hanging until Vercel's limit.
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 90_000, retryOptions: { attempts: 1 } } })
+    return Response.json(await generateCourse(notes, ai, file))
   } catch (err) {
     if (err instanceof NotesError) return Response.json({ error: err.message }, { status: 422 })
     if (err instanceof ApiError && err.status === 429)
