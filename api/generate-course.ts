@@ -66,10 +66,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!apiKey) return Response.json({ error: 'The note reader is not configured yet. Try the demo course.' }, { status: 503 })
 
   try {
-    // One attempt per call, so retries are handled once, in withRetry. Text notes finish in
-    // about a minute; a PDF or photo takes longer to read, so it gets a longer cap. Both stay
-    // under the 300 s function limit in config.
-    const timeout = file ? 240_000 : 90_000
+    // One attempt per call, so retries are handled once, in withRetry (only for fast 503/500
+    // errors). Text notes usually finish in 1-2 minutes; a PDF or photo takes longer to read.
+    // Both caps stay under the 300 s function limit in config.
+    const timeout = file ? 240_000 : 150_000
     const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout, retryOptions: { attempts: 1 } } })
     return Response.json(await generateCourse(notes, ai, file))
   } catch (err) {
