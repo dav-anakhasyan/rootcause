@@ -2,7 +2,7 @@
  * Server-side only: turns a student's notes into a draft course with Gemini.
  * Used by the Vercel function (api/generate-course.ts) and by the Vite dev server.
  */
-import { createPartFromBase64, createPartFromText, GoogleGenAI } from '@google/genai'
+import { ApiError, createPartFromBase64, createPartFromText, GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import { normalizeCourse } from '../src/engine/normalizeCourse.js'
 import type { Course } from '../src/engine/types.js'
@@ -54,6 +54,22 @@ Write mathematics as LaTeX between single dollar signs, e.g. $\\det(A) = ad - bc
 
 export class NotesError extends Error {}
 
+/**
+ * Retries only a temporary Gemini overload (503) or internal error (500), with a short
+ * pause between tries. Other errors, including quota (429) and bad keys, are thrown at once.
+ */
+export async function withRetry<T>(fn: () => Promise<T>, delaysMs: number[] = [2000, 4000]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      const transient = err instanceof ApiError && (err.status === 503 || err.status === 500)
+      if (!transient || attempt >= delaysMs.length) throw err
+      await new Promise((resolve) => setTimeout(resolve, delaysMs[attempt]))
+    }
+  }
+}
+
 export async function generateCourse(notes: string, ai: GoogleGenAI, file?: NotesFile): Promise<Course> {
   const text = notes.trim()
   if (!file && text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
@@ -69,16 +85,18 @@ export async function generateCourse(notes: string, ai: GoogleGenAI, file?: Note
       ]
     : `<notes>\n${text}\n</notes>`
 
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents,
-    config: {
-      systemInstruction: SYSTEM,
-      responseMimeType: 'application/json',
-      responseJsonSchema,
-      maxOutputTokens: 16000,
-    },
-  })
+  const response = await withRetry(() =>
+    ai.models.generateContent({
+      model: MODEL,
+      contents,
+      config: {
+        systemInstruction: SYSTEM,
+        responseMimeType: 'application/json',
+        responseJsonSchema,
+        maxOutputTokens: 16000,
+      },
+    }),
+  )
 
   const finish: string | undefined = response.candidates?.[0]?.finishReason
   if (finish === 'MAX_TOKENS') throw new NotesError('The notes are too long to turn into one map. Try a shorter section.')
