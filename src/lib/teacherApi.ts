@@ -4,6 +4,8 @@ import { normalizeCode, readClasses, clearClasses, saveClasses, type ClassRecord
 export interface Teacher {
   token: string
   username: string
+  /** Only in the response to signup and to a password reset; shown once and never stored. */
+  recoveryCode?: string
 }
 
 export interface TeacherClass {
@@ -86,7 +88,7 @@ export function takePendingTeach(): TeachLink[] {
   }
 }
 
-const AUTH_ACTIONS = ['login', 'signup']
+const AUTH_ACTIONS = ['login', 'signup', 'reset-password']
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   let res: Response
@@ -114,6 +116,10 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 export const signup = (username: string, password: string) => call<Teacher>({ action: 'signup', username, password })
 
 export const login = (username: string, password: string) => call<Teacher>({ action: 'login', username, password })
+
+/** Sets a new password with the recovery code from signup or from the last reset. */
+export const resetPassword = (username: string, recoveryCode: string, password: string) =>
+  call<Teacher>({ action: 'reset-password', username, recoveryCode, password })
 
 /** Ends the session on the server and on this device, even if the server call fails. */
 export async function logout(token: string) {

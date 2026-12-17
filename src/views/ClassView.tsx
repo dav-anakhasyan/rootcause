@@ -18,6 +18,7 @@ import {
   logout,
   moveDeviceClasses,
   readTeacher,
+  resetPassword,
   removeClass,
   savePendingTeach,
   saveTeacher,
@@ -64,6 +65,8 @@ interface Props {
 export function ClassView({ courses, onStart, teach }: Props) {
   const [sample, setSample] = useState(false)
   const [teacher, setTeacher] = useState<Teacher | null>(readTeacher)
+  /** The recovery code of a teacher who just signed up or reset: shown once, then forgotten here. */
+  const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null)
   const localClasses = teacher ? [] : readClasses()
   const [classes, setClasses] = useState<TeacherClass[]>([])
   const [selectedCode, setSelectedCode] = useState('')
@@ -121,8 +124,11 @@ export function ClassView({ courses, onStart, teach }: Props) {
 
   /** After login or signup: keep the session, move this device's old classes over, then open pending links. */
   const signedIn = async (t: Teacher) => {
-    saveTeacher(t)
-    setTeacher(t)
+    // The recovery code is shown once and never stored in this browser.
+    const { recoveryCode, ...stored } = t
+    saveTeacher(stored)
+    setNewRecoveryCode(recoveryCode ?? null)
+    setTeacher(stored)
     setNotice('')
     setTeachError('')
     const failed = await moveDeviceClasses(t.token)
@@ -207,6 +213,24 @@ export function ClassView({ courses, onStart, teach }: Props) {
               Log out
             </button>
           </section>
+
+          {newRecoveryCode && (
+            <section className="teacher-card" aria-labelledby="recovery-h">
+              <h2 id="recovery-h" className="section-title">
+                Save your recovery code
+              </h2>
+              <p className="section-lede">
+                If you forget your password, enter this code on the login form to set a new one. It is shown only once.
+                Write it down or keep it somewhere safe.
+              </p>
+              <p>
+                <code className="share-code" aria-label="Recovery code">{newRecoveryCode}</code>
+              </p>
+              <button className="btn btn-primary btn-sm" onClick={() => setNewRecoveryCode(null)}>
+                I saved it
+              </button>
+            </section>
+          )}
 
           {classes.length > 0 && (
             <section aria-labelledby="classes-h">
@@ -439,16 +463,18 @@ function ClassPanel({
 
 /** The teacher login card: log in, or create an account. */
 function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teacher) => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [recoveryCode, setRecoveryCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const isNew = mode === 'signup'
-  const wrongLogin = !isNew && error === 'Wrong username or password.'
+  const isReset = mode === 'reset'
+  const wrongLogin = mode === 'login' && error === 'Wrong username or password.'
 
-  const pick = (next: 'login' | 'signup') => {
+  const pick = (next: 'login' | 'signup' | 'reset') => {
     setMode(next)
     setError('')
   }
@@ -462,15 +488,25 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
   async function submit(e: FormEvent) {
     e.preventDefault()
     const name = username.trim()
-    if (!name || !password) {
+    if (isReset) {
+      if (!name || !recoveryCode.trim() || !password) {
+        setError('Enter your username, recovery code and a new password.')
+        return
+      }
+    } else if (!name || !password) {
       setError('Enter a username and password.')
       return
     }
     setBusy(true)
     setError('')
     try {
-      const t = isNew ? await signup(name, password) : await login(name, password)
+      const t = isReset
+        ? await resetPassword(name, recoveryCode, password)
+        : isNew
+          ? await signup(name, password)
+          : await login(name, password)
       setPassword('')
+      setRecoveryCode('')
       onAuthed(t)
     } catch (err) {
       setError(messageOf(err, 'Could not log in. Try again.'))
@@ -484,14 +520,24 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
         Teacher account
       </h2>
       {notice && <p className="section-lede">{notice}</p>}
-      <div className="seg" role="tablist" aria-label="Account">
-        <button role="tab" aria-selected={!isNew} className={`seg-btn${isNew ? '' : ' is-on'}`} onClick={() => pick('login')}>
-          Log in
-        </button>
-        <button role="tab" aria-selected={isNew} className={`seg-btn${isNew ? ' is-on' : ''}`} onClick={() => pick('signup')}>
-          Create account
-        </button>
-      </div>
+      {isReset ? (
+        <p className="section-lede">
+          Enter the recovery code you saved when you created the account (or from your last reset), then choose a new
+          password. You stay logged in on this device.{' '}
+          <button type="button" className="btn-text" onClick={() => pick('login')}>
+            Back to log in
+          </button>
+        </p>
+      ) : (
+        <div className="seg" role="tablist" aria-label="Account">
+          <button role="tab" aria-selected={!isNew} className={`seg-btn${isNew ? '' : ' is-on'}`} onClick={() => pick('login')}>
+            Log in
+          </button>
+          <button role="tab" aria-selected={isNew} className={`seg-btn${isNew ? ' is-on' : ''}`} onClick={() => pick('signup')}>
+            Create account
+          </button>
+        </div>
+      )}
       <form className="share teacher-form" onSubmit={submit}>
         <div className="share-field">
           <label htmlFor="teacher-username">Username</label>
@@ -503,12 +549,25 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
             onChange={(e) => setUsername(e.target.value)}
           />
         </div>
+        {isReset && (
+          <div className="share-field">
+            <label htmlFor="teacher-recovery">Recovery code</label>
+            <input
+              id="teacher-recovery"
+              autoComplete="off"
+              maxLength={40}
+              placeholder="ABCD-EFGH-JKMN-PQRS"
+              value={recoveryCode}
+              onChange={(e) => setRecoveryCode(e.target.value)}
+            />
+          </div>
+        )}
         <div className="share-field">
-          <label htmlFor="teacher-password">Password</label>
+          <label htmlFor="teacher-password">{isReset ? 'New password' : 'Password'}</label>
           <input
             id="teacher-password"
             type={showPassword ? 'text' : 'password'}
-            autoComplete={isNew ? 'new-password' : 'current-password'}
+            autoComplete={isNew || isReset ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -521,7 +580,19 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
             {showPassword ? 'Hide' : 'Show'}
           </button>
         </div>
-        {isNew && <p className="section-lede">No email needed. Keep your password safe: it can't be reset.</p>}
+        {isNew && (
+          <p className="section-lede">
+            No email needed. You get a recovery code when you create the account; keep it, because it is the only way to
+            reset your password.
+          </p>
+        )}
+        {mode === 'login' && (
+          <p className="section-lede">
+            <button type="button" className="btn-text" onClick={() => pick('reset')}>
+              Forgot password?
+            </button>
+          </p>
+        )}
         {error && (
           <p role="alert" className="notes-error">
             {error}
@@ -536,7 +607,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
           </p>
         )}
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {isNew ? 'Create account' : 'Log in'}
+          {isReset ? 'Set new password' : isNew ? 'Create account' : 'Log in'}
         </button>
       </form>
     </section>

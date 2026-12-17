@@ -8,6 +8,9 @@ export interface TeacherRecord {
   hash: string
   classes: { code: string; key: string }[]
   createdAt: string
+  /** Recovery code (shown once at signup or reset), stored as a scrypt hash. Absent on accounts made before recovery existed. */
+  recoverySalt?: string
+  recoveryHash?: string
 }
 
 export interface SessionRecord {

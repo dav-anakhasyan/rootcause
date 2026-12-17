@@ -9,6 +9,7 @@ import {
   logout,
   me,
   removeClassFor,
+  resetPassword,
   signup,
 } from '../server/teachers.js'
 
@@ -18,10 +19,11 @@ const limits = {
   signup: createRateLimiter({ limit: 20, windowMs: 60 * MINUTE }),
   loginIp: createRateLimiter({ limit: 30, windowMs: 10 * MINUTE }),
   loginUser: createRateLimiter({ limit: 10, windowMs: 10 * MINUTE }),
+  reset: createRateLimiter({ limit: 10, windowMs: 10 * MINUTE }),
   other: createRateLimiter({ limit: 600, windowMs: 10 * MINUTE }),
 }
 
-const ACTIONS = ['signup', 'login', 'logout', 'me', 'create-class', 'add-class', 'list-class', 'remove-class'] as const
+const ACTIONS = ['signup', 'login', 'reset-password', 'logout', 'me', 'create-class', 'add-class', 'list-class', 'remove-class'] as const
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -30,6 +32,11 @@ function json(body: unknown, status = 200): Response {
 /** Rate limit for one request. Login also counts per IP+username, so one name cannot be guessed from many IPs cheaply. */
 function checkLimit(action: string, body: Record<string, unknown>, ip: string): { ok: boolean; retryAfterSec: number } {
   if (action === 'signup') return limits.signup(ip)
+  if (action === 'reset-password') {
+    // Guessing a recovery code is only useful per account, so count per IP and username together.
+    const name = typeof body.username === 'string' ? body.username.trim().toLowerCase() : ''
+    return limits.reset(`${ip}|reset|${name}`)
+  }
   if (action === 'login') {
     const byIp = limits.loginIp(ip)
     if (!byIp.ok) return byIp
@@ -43,6 +50,7 @@ function checkLimit(action: string, body: Record<string, unknown>, ip: string): 
  * All requests: POST { action, token?, ... }. The token is the session token from signup or login.
  * signup       { username, password }              -> { token, username }
  * login        { username, password }              -> { token, username }
+ * reset-password { username, recoveryCode, password } -> { token, username, recoveryCode }
  * logout       { token }                           -> { ok: true }
  * me           { token }                           -> { username, classes: [{ code, name, course }] }
  * create-class { token, name, course }             -> { code, name, course }
@@ -94,6 +102,14 @@ export async function POST(request: Request): Promise<Response> {
         return json(await signup(store, { username: body.username, password: body.password }))
       case 'login':
         return json(await login(store, { username: body.username, password: body.password }))
+      case 'reset-password':
+        return json(
+          await resetPassword(store, {
+            username: body.username,
+            recoveryCode: body.recoveryCode,
+            password: body.password,
+          }),
+        )
       case 'logout':
         return json(await logout(store, body.token))
       case 'me':

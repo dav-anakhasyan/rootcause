@@ -10,6 +10,7 @@ const USERNAME_MSG = 'Username: 3 to 32 letters, numbers, dots, dashes or unders
 const PASSWORD_MSG = 'Password: at least 8 characters.'
 const TAKEN = 'This username is taken. Choose another one.'
 const WRONG = 'Wrong username or password.'
+const WRONG_RESET = 'Wrong username or recovery code.'
 const RELOG = 'Please log in again.'
 
 const SCRYPT = { N: 16384, r: 8, p: 1 }
@@ -46,6 +47,27 @@ function cleanPassword(value: unknown): string {
   return value
 }
 
+// No 0/1/I/L/O so the code is easy to read and type. 32 symbols, so every byte maps evenly.
+const RECOVERY_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+
+/** A 16-character recovery code shown once, as four groups: ABCD-EFGH-JKMN-PQRS. */
+function newRecoveryCode(): string {
+  const bytes = randomBytes(16)
+  let raw = ''
+  for (const b of bytes) raw += RECOVERY_ALPHABET[b % 32]
+  return raw.match(/.{4}/g)!.join('-')
+}
+
+function normalizeRecovery(value: unknown): string {
+  return typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''
+}
+
+/** Hashes the code without dashes and case, the same form that resetPassword compares against. */
+async function recoveryFields(code: string): Promise<{ recoverySalt: string; recoveryHash: string }> {
+  const salt = randomBytes(16)
+  return { recoverySalt: salt.toString('base64'), recoveryHash: (await derive(normalizeRecovery(code), salt)).toString('hex') }
+}
+
 function codeArg(value: unknown): string {
   return typeof value === 'string' ? normalizeCode(value) : ''
 }
@@ -56,6 +78,7 @@ async function startSession(store: Store, id: string, username: string): Promise
   await store.createSession(sha256(token), session)
   return { token, username }
 }
+
 
 async function teacherFor(store: Store, token: unknown): Promise<{ id: string; rec: TeacherRecord }> {
   if (typeof token !== 'string' || token.length === 0) throw new ClassError(401, RELOG)
@@ -69,20 +92,52 @@ async function teacherFor(store: Store, token: unknown): Promise<{ id: string; r
 export async function signup(
   store: Store,
   input: { username: unknown; password: unknown },
-): Promise<{ token: string; username: string }> {
+): Promise<{ token: string; username: string; recoveryCode: string }> {
   const username = cleanUsername(input.username)
   const password = cleanPassword(input.password)
   const id = teacherIdOf(username)
   const salt = randomBytes(16)
+  const recoveryCode = newRecoveryCode()
   const rec: TeacherRecord = {
     username,
     salt: salt.toString('base64'),
     hash: (await derive(password, salt)).toString('hex'),
     classes: [],
     createdAt: new Date().toISOString(),
+    ...(await recoveryFields(recoveryCode)),
   }
   if (!(await store.createTeacher(id, rec))) throw new ClassError(409, TAKEN)
-  return startSession(store, id, username)
+  return { ...(await startSession(store, id, username)), recoveryCode }
+}
+
+/**
+ * Sets a new password for a teacher who has the recovery code from signup or from an earlier reset.
+ * Issues a new recovery code (the old one stops working) and logs the teacher in.
+ */
+export async function resetPassword(
+  store: Store,
+  input: { username: unknown; recoveryCode: unknown; password: unknown },
+): Promise<{ token: string; username: string; recoveryCode: string }> {
+  const name = typeof input.username === 'string' ? input.username.trim() : ''
+  const code = normalizeRecovery(input.recoveryCode)
+  const password = cleanPassword(input.password)
+  const id = teacherIdOf(name)
+  const rec = name ? await store.getTeacher(id) : null
+  // Hash even when the account or its recovery code is missing, so the response time does not reveal which exists.
+  const salt = rec?.recoverySalt ? Buffer.from(rec.recoverySalt, 'base64') : DUMMY_SALT
+  const derived = await derive(code, salt)
+  if (!rec || !rec.recoveryHash || !sameHash(derived, rec.recoveryHash)) throw new ClassError(401, WRONG_RESET)
+
+  const newSalt = randomBytes(16)
+  const newCode = newRecoveryCode()
+  const updated: TeacherRecord = {
+    ...rec,
+    salt: newSalt.toString('base64'),
+    hash: (await derive(password, newSalt)).toString('hex'),
+    ...(await recoveryFields(newCode)),
+  }
+  await store.saveTeacher(id, updated)
+  return { ...(await startSession(store, id, rec.username)), recoveryCode: newCode }
 }
 
 export async function login(
