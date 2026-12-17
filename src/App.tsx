@@ -192,10 +192,23 @@ function MainApp() {
   return (
     <div className="shell">
       <header className="topbar">
-        <button className="wordmark" onClick={home} aria-label="RootCause home">
-          <LogoMark />
-          <span>RootCause</span>
-        </button>
+        <div className="topbar-left">
+          <button className="wordmark" onClick={home} aria-label="RootCause home">
+            <LogoMark />
+            <span>RootCause</span>
+          </button>
+          {view.name !== 'landing' && (
+            <button
+              className="btn btn-quiet btn-sm back-home"
+              onClick={() => {
+                if (view.name === 'quiz' && !window.confirm('Leave the diagnostic? Your answers so far will be lost.')) return
+                home()
+              }}
+            >
+              ← Main page
+            </button>
+          )}
+        </div>
         <nav className="topnav" aria-label="Main">
           <a href="#notes" aria-current={view.name === 'notes' ? 'page' : undefined}>
             Your notes
