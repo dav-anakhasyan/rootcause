@@ -47,14 +47,14 @@ function cleanPassword(value: unknown): string {
   return value
 }
 
-// No 0/1/I/L/O so the code is easy to read and type. 32 symbols, so every byte maps evenly.
+// No 0/1/I/L/O so the code is easy to read and type. 31 symbols.
 const RECOVERY_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 
 /** A 16-character recovery code shown once, as four groups: ABCD-EFGH-JKMN-PQRS. */
 function newRecoveryCode(): string {
   const bytes = randomBytes(16)
   let raw = ''
-  for (const b of bytes) raw += RECOVERY_ALPHABET[b % 32]
+  for (const b of bytes) raw += RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]
   return raw.match(/.{4}/g)!.join('-')
 }
 

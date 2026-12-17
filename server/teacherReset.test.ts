@@ -58,3 +58,13 @@ describe('teacher password reset with a recovery code', () => {
     ).rejects.toMatchObject({ status: 401, message: 'Wrong username or recovery code.' })
   })
 })
+
+describe('recovery code format', () => {
+  it('never contains filler text, across many signups', async () => {
+    const store = createMemoryStore()
+    for (let i = 0; i < 40; i++) {
+      const t = await signup(store, { username: `fmt.${i}`, password: 'first password' })
+      expect(t.recoveryCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+    }
+  })
+})
