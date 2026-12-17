@@ -69,6 +69,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
   const handleFile = async (file: File) => {
     setFileError(null)
     setFileNote(null)
+    setState((s) => (s.kind === 'error' ? { kind: 'idle' } : s))
     try {
       const r = await readNotesFile(file)
       if (r.kind === 'text') {
@@ -220,6 +221,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
           onChange={(e) => {
             setNotes(e.target.value)
             setUndoText(null)
+            setState((s) => (s.kind === 'error' ? { kind: 'idle' } : s))
           }}
           placeholder="Paste at least a few paragraphs, or drop a file here: PDF, .docx, .pptx, text, or a photo of your notes."
           disabled={loading}
