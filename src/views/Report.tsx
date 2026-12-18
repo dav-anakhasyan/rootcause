@@ -315,7 +315,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
           </h2>
           {submission && <SubmitLine submission={submission} onRetry={onRetrySubmit} />}
           {submission ? (
-            <details className="share-more">
+            <details className="share-more" open>
               <summary>No class code? Copy a code instead</summary>
               {manual}
             </details>
