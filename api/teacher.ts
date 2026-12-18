@@ -13,7 +13,8 @@ import {
   signup,
 } from '../server/teachers.js'
 
-const MAX_BODY_BYTES = 10_000
+// Large enough for a class that carries its own course (up to about 200 KB of course JSON).
+const MAX_BODY_BYTES = 260_000
 const MINUTE = 60_000
 const limits = {
   signup: createRateLimiter({ limit: 20, windowMs: 60 * MINUTE }),
@@ -115,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
       case 'me':
         return json(await me(store, body.token))
       case 'create-class':
-        return json(await createClassFor(store, body.token, { name: body.name, course: body.course }))
+        return json(await createClassFor(store, body.token, { name: body.name, course: body.course, courseData: body.courseData }))
       case 'add-class':
         return json(await addClassFor(store, body.token, { code: body.code, key: body.key }))
       case 'list-class':

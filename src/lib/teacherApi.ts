@@ -1,5 +1,6 @@
 /** Teacher accounts: server calls, and the login this device keeps. */
 import { normalizeCode, readClasses, clearClasses, saveClasses, type ClassRecord, type ClassSubmission } from './classApi'
+import type { Course } from '../engine/types'
 
 export interface Teacher {
   token: string
@@ -12,6 +13,8 @@ export interface TeacherClass {
   code: string
   name: string
   course: string
+  /** Set when the class uses its own course (built from notes). */
+  courseData?: Course
 }
 
 export interface ClassDetail {
@@ -133,8 +136,8 @@ export async function logout(token: string) {
 
 export const getAccount = (token: string) => call<{ username: string; classes: TeacherClass[] }>({ action: 'me', token })
 
-export const createClass = (token: string, name: string, course: string) =>
-  call<TeacherClass>({ action: 'create-class', token, name, course })
+export const createClass = (token: string, name: string, course: string, courseData?: Course) =>
+  call<TeacherClass>({ action: 'create-class', token, name, course, ...(courseData ? { courseData } : {}) })
 
 export const addClass = (token: string, code: string, key: string) =>
   call<TeacherClass>({ action: 'add-class', token, code: normalizeCode(code), key })

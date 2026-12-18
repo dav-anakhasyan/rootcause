@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { ClassMeta, ClassStore, Submission } from './classStore.js'
+import { courseFor, CUSTOM, customId, parseCustomCourse } from './customCourse.js'
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/
@@ -65,17 +66,30 @@ function cleanName(value: unknown, message: string): string {
 
 export async function createClass(
   store: ClassStore,
-  input: { name: unknown; course: unknown },
-): Promise<{ code: string; key: string; name: string; course: string }> {
+  input: { name: unknown; course: unknown; courseData?: unknown },
+): Promise<{ code: string; key: string; name: string; course: string; courseData?: unknown }> {
   const name = cleanName(input.name, NAME_CLASS)
-  const course = COURSES.find((c) => c === input.course)
-  if (!course) throw new ClassError(400, 'Choose a course from the list.')
+  const builtIn = COURSES.find((c) => c === input.course)
+  const custom = input.course === CUSTOM
+  if (!builtIn && !custom) throw new ClassError(400, 'Choose a course from the list.')
+  let courseData: unknown
+  if (custom) {
+    try {
+      courseData = parseCustomCourse(input.courseData)
+    } catch (err) {
+      throw new ClassError(400, err instanceof Error ? err.message : 'This course could not be saved.')
+    }
+  }
+  const course = builtIn ?? CUSTOM
 
   const key = randomBytes(32).toString('base64url')
-  const meta = { name, course, keyHash: hashKey(key), createdAt: new Date().toISOString() }
+  const meta: ClassMeta = { name, course, keyHash: hashKey(key), createdAt: new Date().toISOString(), ...(custom ? { courseData } : {}) }
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomCode()
-    if (await store.createMeta(code, meta)) return { code, key, name, course }
+    if (await store.createMeta(code, meta))
+      return custom
+        ? { code, key, name, course: customId(code), courseData: courseFor(code, courseData) }
+        : { code, key, name, course }
   }
   throw new Error('Could not find a free class code after 5 tries')
 }
@@ -83,11 +97,13 @@ export async function createClass(
 export async function classInfo(
   store: ClassStore,
   input: unknown,
-): Promise<{ name: string; course: string } | null> {
+): Promise<{ name: string; course: string; courseData?: unknown } | null> {
   const code = codeOf(input)
   if (!code) return null
   const meta = await store.getMeta(code)
-  return meta ? { name: meta.name, course: meta.course } : null
+  if (!meta) return null
+  if (meta.course === CUSTOM) return { name: meta.name, course: customId(code), courseData: courseFor(code, meta.courseData) }
+  return { name: meta.name, course: meta.course }
 }
 
 export async function submit(
@@ -121,10 +137,17 @@ export async function verifyClass(
 export async function listClass(
   store: ClassStore,
   input: { code: unknown; key: unknown },
-): Promise<{ name: string; course: string; createdAt: string; submissions: Submission[] }> {
+): Promise<{ name: string; course: string; courseData?: unknown; createdAt: string; submissions: Submission[] }> {
   const { code, meta } = await verifyClass(store, input)
 
   // store returns newest first
   const submissions = await store.listSubmissions(code)
+  if (meta.course === CUSTOM)
+    return { name: meta.name, course: customId(code), courseData: courseFor(code, meta.courseData), createdAt: meta.createdAt, submissions }
   return { name: meta.name, course: meta.course, createdAt: meta.createdAt, submissions }
+}
+
+/** The course id a class shows to clients: the built-in id, or the class's own id for a custom course. */
+export function publicCourseId(code: string, meta: ClassMeta): string {
+  return meta.course === CUSTOM ? customId(code) : meta.course
 }

@@ -239,9 +239,9 @@ function MainApp() {
             onLeaveClass={leaveClass}
             onStart={(c) => start(c)}
             onDemo={() => start(course, true)}
-            onJoin={(id) => {
+            onJoin={(id, own) => {
               setJoin(readJoin())
-              const c = COURSES.find((x) => x.id === id)
+              const c = own ?? COURSES.find((x) => x.id === id)
               if (c) start(c)
             }}
           />

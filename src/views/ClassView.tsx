@@ -5,6 +5,7 @@ import { classFromResults, simulateClass, type ClassSummary, type StudentResult 
 import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
+import { readCustomCourse } from '../lib/customCourse'
 import { classInfo, formatCode, submitResult, type ClassSubmission } from '../lib/classApi'
 import { readClasses } from '../lib/classApi'
 import {
@@ -174,7 +175,7 @@ export function ClassView({ courses, onStart, teach }: Props) {
     )
   }
 
-  const selectedCourse = selected && courseList.find((c) => c.id === selected.course)
+  const selectedCourse = selected && (selected.courseData ?? courseList.find((c) => c.id === selected.course))
 
   return (
     <div className="report class">
@@ -272,6 +273,7 @@ export function ClassView({ courses, onStart, teach }: Props) {
           <CreateClass
             token={teacher.token}
             courses={courseList}
+            ownCourse={readCustomCourse()}
             onCreated={(rec) => {
               setClasses((prev) => [...prev.filter((c) => c.code !== rec.code), rec])
               setSelectedCode(rec.code)
@@ -614,14 +616,19 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
   )
 }
 
+const CUSTOM_OPTION = 'my-notes-course'
+
 function CreateClass({
   token,
   courses,
+  ownCourse,
   onCreated,
   onExpired,
 }: {
   token: string
   courses: Course[]
+  /** The course the teacher built from their notes on this device, if any. */
+  ownCourse: Course | null
   onCreated: (rec: TeacherClass) => void
   onExpired: () => void
 }) {
@@ -640,7 +647,8 @@ function CreateClass({
     setBusy(true)
     setError('')
     try {
-      onCreated(await createClass(token, clean, courseId))
+      const own = courseId === CUSTOM_OPTION && ownCourse ? ownCourse : null
+      onCreated(own ? await createClass(token, clean, 'custom', own) : await createClass(token, clean, courseId))
       setName('')
     } catch (err) {
       if (isExpired(err)) onExpired()
@@ -675,6 +683,9 @@ function CreateClass({
                   {c.title}
                 </option>
               ))}
+              {ownCourse && (
+                <option value={CUSTOM_OPTION}>{`My course from notes: ${ownCourse.title}`}</option>
+              )}
             </select>
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>

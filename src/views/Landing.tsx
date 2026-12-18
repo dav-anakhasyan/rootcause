@@ -31,7 +31,7 @@ interface Props {
   /** From an invite link (#join=CODE): prefill the class code and focus the name field. */
   joinCode?: string
   /** The student joined a class: start the diagnostic for that subject. */
-  onJoin: (courseId: string) => void
+  onJoin: (courseId: string, courseData?: Course) => void
   /** Back to the normal landing page. */
   onHome: () => void
   /** Clears the student's class join for the whole app. */
@@ -47,7 +47,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
   const [studentName, setStudentName] = useState('')
   const [joinError, setJoinError] = useState('')
   const [joining, setJoining] = useState(false)
-  const [found, setFound] = useState<{ name: string; course: string } | null>(null)
+  const [found, setFound] = useState<{ name: string; course: string; courseData?: Course } | null>(null)
   const [finding, setFinding] = useState(Boolean(joinCode))
   const [findError, setFindError] = useState('')
 
@@ -57,7 +57,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
     classInfo(joinCode).then(
       (info) => {
         if (!live) return
-        if (courses.some((c) => c.id === info.course)) setFound(info)
+        if (info.courseData || courses.some((c) => c.id === info.course)) setFound(info)
         else setFindError("This class uses a subject this page doesn't have.")
         setFinding(false)
       },
@@ -88,9 +88,10 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
     setJoinError('')
     try {
       const info = await classInfo(code)
-      if (!courses.some((c) => c.id === info.course)) throw new Error("This class uses a subject this page doesn't have.")
-      saveJoin({ code, name, className: info.name, course: info.course })
-      onJoin(info.course)
+      if (!info.courseData && !courses.some((c) => c.id === info.course))
+        throw new Error("This class uses a subject this page doesn't have.")
+      saveJoin({ code, name, className: info.name, course: info.course, courseData: info.courseData })
+      onJoin(info.course, info.courseData)
     } catch (err) {
       setJoinError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
       setJoining(false)
@@ -105,8 +106,8 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
       setJoinError('Enter your name.')
       return
     }
-    saveJoin({ code: normalizeCode(joinCode), name, className: found.name, course: found.course })
-    onJoin(found.course)
+    saveJoin({ code: normalizeCode(joinCode), name, className: found.name, course: found.course, courseData: found.courseData })
+    onJoin(found.course, found.courseData)
   }
 
   const joinForm = (
@@ -149,7 +150,7 @@ export function Landing({ course, courses, onStart, onDemo, last, joinCode, onJo
 
   // An invite link: the student lands on the join panel, not the marketing page.
   if (joinCode) {
-    const subject = found ? (courses.find((c) => c.id === found.course)?.title ?? found.course) : ''
+    const subject = found ? (found.courseData?.title ?? courses.find((c) => c.id === found.course)?.title ?? found.course) : ''
     return (
       <div className="landing">
         <section className="join-panel">
