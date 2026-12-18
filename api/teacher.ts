@@ -104,7 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     const store = getClassStore()
     switch (action) {
       case 'signup':
-        return json(await signup(store, { username: body.username, password: body.password }))
+        return json(await signup(store, { username: body.username, password: body.password, email: body.email }))
       case 'login':
         return json(await login(store, { username: body.username, password: body.password }))
       case 'request-reset': {
