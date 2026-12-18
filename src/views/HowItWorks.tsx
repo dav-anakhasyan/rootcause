@@ -182,7 +182,7 @@ export function HowItWorks({ course, onStart }: { course: Course; onStart: () =>
             logs they can be learned with expectation–maximization.
           </li>
           <li>The exact calculation gets much slower with more topics; it is instant up to about 16.</li>
-          <li>The prerequisite map and the questions are written by hand for this demo course.</li>
+          <li>The prerequisite map and the questions are written by hand for the two built-in courses. Courses built from your notes are drafted by Google's Gemini and are not checked by a person.</li>
         </ul>
       </section>
 

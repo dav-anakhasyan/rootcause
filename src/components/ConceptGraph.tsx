@@ -113,6 +113,7 @@ export function ConceptGraph({ course, mastery, rootGapProbability, focus = [], 
         })}
       </svg>
       </div>
+      <p className="cg-swipe" aria-hidden="true">Swipe sideways to see the whole map.</p>
       <ul className="visually-hidden">
         {course.concepts.map((c) => (
           <li key={c.id}>

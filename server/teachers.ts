@@ -73,7 +73,7 @@ async function recoveryFields(code: string): Promise<{ recoverySalt: string; rec
 function cleanEmail(value: unknown): string | null {
   if (typeof value !== 'string' || value.trim() === '') return null
   const email = value.trim().toLowerCase()
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ClassError(400, 'Enter a valid email address, or leave it empty.')
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ClassError(400, 'Enter a valid email address.')
   return email
 }
 

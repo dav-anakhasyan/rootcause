@@ -304,7 +304,7 @@ export function ClassView({ courses, onStart, teach, resetToken }: Props) {
 
       <section className="old-way">
         <details>
-          <summary className="btn-text old-way-summary">Old way: paste student codes without an account</summary>
+          <summary className="btn-text old-way-summary">No account? Paste your students' codes instead</summary>
           <MyClass courses={courseList} />
         </details>
       </section>
@@ -562,7 +562,9 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
             maxLength={60}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
+            aria-describedby={isNew ? 'username-hint' : undefined}
           />
+          {isNew && <p className="field-hint" id="username-hint">3 to 32 letters, numbers, dots, dashes or underscores.</p>}
         </div>
         {isReset && (
           <div className="share-field">
@@ -585,6 +587,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
             autoComplete={isNew || isReset ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            aria-describedby={isNew ? 'password-hint' : undefined}
           />
           <button
             type="button"
@@ -594,6 +597,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
+          {isNew && <p className="field-hint" id="password-hint">At least 8 characters.</p>}
         </div>
         {isNew && (
           <div className="share-field">
@@ -612,8 +616,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
         )}
         {isNew && (
           <p className="section-lede">
-            Keep your recovery code too. You get a recovery code when you create the account; keep it, because it is the only way to
-            reset your password.
+            After you create the account you get a recovery code. Keep it: it lets you reset your password even without your email.
           </p>
         )}
         {mode === 'login' && (

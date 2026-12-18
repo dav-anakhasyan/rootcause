@@ -1323,6 +1323,12 @@ main {
   gap: 0.35rem;
   font-weight: 600;
 }
+.field-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  flex-basis: 100%;
+}
 .share input,
 .share select,
 .join-form input,

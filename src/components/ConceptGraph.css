@@ -23,9 +23,19 @@
   display: block;
 }
 
+.cg-swipe {
+  display: none;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
 @media (max-width: 600px) {
   .cg-scroll .cg-svg {
     min-width: 560px;
+  }
+  .cg-swipe {
+    display: block;
   }
 }
 

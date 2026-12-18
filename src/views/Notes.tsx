@@ -252,7 +252,7 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
                 {s}
               </li>
             ))}
-            <li className="stages-note">This usually takes under a minute.</li>
+            <li className="stages-note">This usually takes about a minute. At busy times it can take up to three.</li>
           </ol>
         )}
         {state.kind === 'error' && (
