@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
@@ -20,6 +21,8 @@ function devApi(): Plugin {
                 'content-type': 'application/json',
                 host: req.headers.host ?? 'localhost',
                 ...(req.headers.origin ? { origin: req.headers.origin } : {}),
+                // Vercel sets this from the real client address; pass it on so dev limits match production.
+                ...(req.headers['x-forwarded-for'] ? { 'x-forwarded-for': String(req.headers['x-forwarded-for']) } : {}),
               },
               body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
             }),
@@ -38,5 +41,6 @@ export default defineConfig(({ mode }) => {
   // Expose GEMINI_* and BLOB_* from .env.local to the dev API (never to the browser bundle).
   const env = loadEnv(mode, process.cwd(), ['GEMINI_', 'BLOB_'])
   for (const [key, value] of Object.entries(env)) if (!process.env[key]) process.env[key] = value
-  return { plugins: [react(), devApi()] }
+  // audit-results holds Playwright end-to-end tests; they run with Playwright, not Vitest.
+  return { plugins: [react(), devApi()], test: { exclude: ['**/node_modules/**', 'dist/**', 'audit-results/**'] } }
 })

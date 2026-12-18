@@ -39,7 +39,10 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown> | null
   try {
-    body = await request.json()
+    // The header can be missing (chunked upload), so the real size is checked too.
+    const raw = await request.text()
+    if (raw.length > MAX_BODY_BYTES) return json({ error: 'This request is too large.' }, 413)
+    body = JSON.parse(raw)
   } catch {
     return json({ error: 'Expected JSON body { action, ... }' }, 400)
   }

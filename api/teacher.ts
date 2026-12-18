@@ -23,6 +23,8 @@ const limits = {
   signup: createRateLimiter({ limit: 20, windowMs: 60 * MINUTE }),
   loginIp: createRateLimiter({ limit: 30, windowMs: 10 * MINUTE }),
   loginUser: createRateLimiter({ limit: 10, windowMs: 10 * MINUTE }),
+  // Per username from any address, so changing IPs does not allow unlimited password guesses.
+  loginAnyIp: createRateLimiter({ limit: 50, windowMs: 10 * MINUTE }),
   reset: createRateLimiter({ limit: 10, windowMs: 10 * MINUTE }),
   other: createRateLimiter({ limit: 600, windowMs: 10 * MINUTE }),
 }
@@ -45,7 +47,9 @@ function checkLimit(action: string, body: Record<string, unknown>, ip: string): 
     const byIp = limits.loginIp(ip)
     if (!byIp.ok) return byIp
     const name = typeof body.username === 'string' ? body.username.trim().toLowerCase() : ''
-    return limits.loginUser(`${ip}|${name}`)
+    const byUser = limits.loginUser(`${ip}|${name}`)
+    if (!byUser.ok) return byUser
+    return limits.loginAnyIp(`any|${name}`)
   }
   return limits.other(ip)
 }
@@ -82,7 +86,10 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown> | null
   try {
-    body = await request.json()
+    // The header can be missing (chunked upload), so the real size is checked too.
+    const raw = await request.text()
+    if (raw.length > MAX_BODY_BYTES) return json({ error: 'This request is too large.' }, 413)
+    body = JSON.parse(raw)
   } catch {
     return json({ error: 'Expected JSON body { action, ... }' }, 400)
   }

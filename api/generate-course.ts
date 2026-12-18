@@ -38,7 +38,10 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: { notes?: unknown; file?: unknown } | null
   try {
-    body = await request.json()
+    // The header can be missing (chunked upload), so the real size is checked too.
+    const raw = await request.text()
+    if (raw.length > MAX_BODY_BYTES) return Response.json({ error: 'This upload is too large. PDFs and photos can be up to 3 MB.' }, { status: 413 })
+    body = JSON.parse(raw)
   } catch {
     return Response.json({ error: 'Expected JSON body { notes }' }, { status: 400 })
   }
