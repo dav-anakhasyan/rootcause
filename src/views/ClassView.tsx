@@ -6,6 +6,7 @@ import { descendants } from '../engine/diagnosis'
 import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
 import { readCustomCourse } from '../lib/customCourse'
+import { Notes } from './Notes'
 import { classInfo, formatCode, submitResult, type ClassSubmission } from '../lib/classApi'
 import { readClasses } from '../lib/classApi'
 import {
@@ -767,6 +768,7 @@ function CreateClass({
 }) {
   const [name, setName] = useState('')
   const [courseId, setCourseId] = useState(courses[0].id)
+  const [built, setBuilt] = useState<Course | null>(ownCourse)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -780,12 +782,12 @@ function CreateClass({
     setBusy(true)
     setError('')
     try {
-      if (courseId === CUSTOM_OPTION && !ownCourse) {
+      if (courseId === CUSTOM_OPTION && !built) {
         setError('First build your course from your notes, then come back to create the class.')
         setBusy(false)
         return
       }
-      const own = courseId === CUSTOM_OPTION && ownCourse ? ownCourse : null
+      const own = courseId === CUSTOM_OPTION && built ? built : null
       onCreated(own ? await createClass(token, clean, 'custom', own) : await createClass(token, clean, courseId))
       setName('')
     } catch (err) {
@@ -822,7 +824,7 @@ function CreateClass({
                 </option>
               ))}
               <option value={CUSTOM_OPTION}>
-                {ownCourse ? `My course from notes: ${ownCourse.title}` : 'Any other subject (build it from your notes)'}
+                {built ? `My course from notes: ${built.title}` : 'Any other subject (build it from your notes)'}
               </option>
             </select>
           </div>
@@ -830,10 +832,15 @@ function CreateClass({
             Create class
           </button>
         </div>
-        {courseId === CUSTOM_OPTION && !ownCourse && (
-          <p className="section-lede">
-            Build the course from your notes first: <a href="#notes">open Your notes</a>, paste or upload the material and press Build my diagnostic.
-          </p>
+        {courseId === CUSTOM_OPTION && (
+          <div className="class-notes">
+            <p className="section-lede">
+              {built
+                ? `Your course "${built.title}" is ready. Enter the class name and press Create class.`
+                : 'Paste your notes or upload a file below, then press Build my diagnostic. The class is created after that.'}
+            </p>
+            {!built && <Notes onBuilt={setBuilt} />}
+          </div>
         )}
         {error && (
           <p role="alert" className="notes-error">

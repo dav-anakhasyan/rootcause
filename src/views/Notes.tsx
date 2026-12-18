@@ -11,7 +11,8 @@ const STAGES = ['Reading your notes', 'Mapping what depends on what', 'Writing d
 
 type State = { kind: 'idle' } | { kind: 'loading'; stage: number } | { kind: 'error'; message: string } | { kind: 'ready'; course: Course }
 
-export function Notes({ onStart }: { onStart: (course: Course) => void }) {
+/** onStart: the page's own start button. onBuilt: used when the notes sit inside another form (creating a class). */
+export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void; onBuilt?: (course: Course) => void }) {
   const [notes, setNotes] = useState(() => {
     try {
       return sessionStorage.getItem('rootcause:notes') ?? ''
@@ -61,6 +62,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
       const data = await res.json().catch(() => ({ error: 'The server sent an unreadable answer.' }))
       if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`)
       saveCustomCourse(data as Course)
+      onBuilt?.(data as Course)
       setState({ kind: 'ready', course: data as Course })
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
@@ -113,9 +115,11 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
           />
         </div>
         <div className="report-actions">
+          {onStart && (
           <button className="btn btn-primary btn-lg" onClick={() => onStart(c)}>
             Start the diagnostic
           </button>
+          )}
           <button className="btn btn-quiet btn-lg" onClick={() => setState({ kind: 'idle' })}>
             Edit notes
           </button>
