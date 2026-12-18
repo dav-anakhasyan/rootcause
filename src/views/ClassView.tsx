@@ -507,6 +507,9 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
     } else if (!name || !password) {
       setError('Enter a username and password.')
       return
+    } else if (isNew && !email.trim()) {
+      setError('Enter your email. It is needed to reset your password.')
+      return
     }
     setBusy(true)
     setError('')
@@ -514,7 +517,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
       const t = isReset
         ? await resetPassword(name, recoveryCode, password)
         : isNew
-          ? await signup(name, password, email.trim() || undefined)
+          ? await signup(name, password, email.trim())
           : await login(name, password)
       setPassword('')
       setRecoveryCode('')
@@ -593,10 +596,11 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
         </div>
         {isNew && (
           <div className="share-field">
-            <label htmlFor="teacher-email">Email (optional)</label>
+            <label htmlFor="teacher-email">Email (needed to reset your password)</label>
             <input
               id="teacher-email"
               type="email"
+              required
               autoComplete="email"
               maxLength={254}
               placeholder="you@example.com"

@@ -108,6 +108,7 @@ export async function signup(
   const username = cleanUsername(input.username)
   const password = cleanPassword(input.password)
   const email = cleanEmail(input.email)
+  if (!email) throw new ClassError(400, 'Enter your email. It is needed to reset your password.')
   const id = teacherIdOf(username)
   const salt = randomBytes(16)
   const recoveryCode = newRecoveryCode()
@@ -118,7 +119,7 @@ export async function signup(
     classes: [],
     createdAt: new Date().toISOString(),
     ...(await recoveryFields(recoveryCode)),
-    ...(email ? { email } : {}),
+    email,
   }
   if (!(await store.createTeacher(id, rec))) throw new ClassError(409, TAKEN)
   return { ...(await startSession(store, id, username)), recoveryCode }

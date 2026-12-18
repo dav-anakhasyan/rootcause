@@ -6,7 +6,7 @@ import { addClassFor, createClassFor, listClassFor, login, logout, me, signup } 
 describe('teachers', () => {
   it('signs up, makes and shares classes, and enforces login and ownership', async () => {
     const store = createMemoryStore()
-    const ana = await signup(store, { username: 'ana.t', password: 'correct horse' })
+    const ana = await signup(store, { username: 'ana.t', password: 'correct horse', email: 'teacher1@example.com' })
     expect(ana.username).toBe('ana.t')
     expect(await me(store, ana.token)).toEqual({ username: 'ana.t', classes: [] })
 
@@ -17,7 +17,7 @@ describe('teachers', () => {
     const listed = await listClassFor(store, ana.token, { code: made.code })
     expect(listed).toMatchObject({ name: 'Period 3', course: 'algebra', submissions: [] })
 
-    const ben = await signup(store, { username: 'ben', password: 'another pass' })
+    const ben = await signup(store, { username: 'ben', password: 'another pass', email: 'teacher2@example.com' })
     await expect(listClassFor(store, ben.token, { code: made.code })).rejects.toMatchObject({ status: 404 })
 
     await expect(login(store, { username: 'ana.t', password: 'wrong password' })).rejects.toMatchObject({
@@ -28,7 +28,7 @@ describe('teachers', () => {
     await logout(store, again.token)
     await expect(me(store, again.token)).rejects.toMatchObject({ status: 401, message: 'Please log in again.' })
 
-    await expect(signup(store, { username: 'ANA.T', password: 'whatever pass' })).rejects.toMatchObject({
+    await expect(signup(store, { username: 'ANA.T', password: 'whatever pass', email: 'teacher3@example.com' })).rejects.toMatchObject({
       status: 409,
       message: 'This username is taken. Choose another one.',
     })
