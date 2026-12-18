@@ -116,11 +116,11 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
         </div>
         <div className="report-actions">
           {onStart && (
-          <button className="btn btn-primary btn-lg" onClick={() => onStart(c)}>
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(c)}>
             Start the diagnostic
           </button>
           )}
-          <button className="btn btn-quiet btn-lg" onClick={() => setState({ kind: 'idle' })}>
+          <button type="button" className="btn btn-quiet btn-lg" onClick={() => setState({ kind: 'idle' })}>
             Edit notes
           </button>
         </div>
@@ -162,10 +162,11 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
             Your notes
           </label>
           <div className="notes-tools">
-            <button className="btn btn-quiet btn-sm" onClick={() => fileInput.current?.click()} disabled={loading}>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => fileInput.current?.click()} disabled={loading}>
               Upload a file
             </button>
             <button
+              type="button"
               className="btn-text"
               onClick={() => {
                 if (notes.trim() !== '' && notes !== SAMPLE_NOTES) setUndoText(notes)
@@ -177,6 +178,7 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
             </button>
             {undoText !== null && (
               <button
+                type="button"
                 className="btn-text"
                 onClick={() => {
                   setNotes(undoText)
@@ -205,7 +207,7 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
             <span className="notes-file-name">{attachment.name}</span>
             <span className="notes-file-size mono">{formatSize(attachment.size)}</span>
             <span className="notes-file-hint">Gemini will read this file. Notes below are optional.</span>
-            <button className="btn-text" onClick={() => setAttachment(null)} disabled={loading}>
+            <button type="button" className="btn-text" onClick={() => setAttachment(null)} disabled={loading}>
               Remove
             </button>
           </div>
@@ -240,7 +242,7 @@ export function Notes({ onStart, onBuilt }: { onStart?: (course: Course) => void
             {tooShort && len > 0 && !attachment && ' · a bit more, please'}
             {tooLong && ' · trim it to one chapter'}
           </p>
-          <button className="btn btn-primary btn-lg" onClick={build} disabled={!canBuild}>
+          <button type="button" className="btn btn-primary btn-lg" onClick={build} disabled={!canBuild}>
             {loading ? 'Building your map…' : 'Build my diagnostic'}
           </button>
         </div>

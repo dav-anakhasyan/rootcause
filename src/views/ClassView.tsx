@@ -649,6 +649,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
 }
 
 const CUSTOM_OPTION = 'my-notes-course'
+const NEW_NOTES_OPTION = 'new-notes-course'
 
 /** Asks for a reset link by email. Same answer whether or not the account exists. */
 function EmailResetLink() {
@@ -775,6 +776,12 @@ function CreateClass({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  function onNotesBuilt(c: Course) {
+    setBuilt(c)
+    setCourseId(CUSTOM_OPTION)
+    setError('')
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const clean = name.trim()
@@ -785,7 +792,7 @@ function CreateClass({
     setBusy(true)
     setError('')
     try {
-      if (courseId === CUSTOM_OPTION && !built) {
+      if ((courseId === CUSTOM_OPTION && !built) || courseId === NEW_NOTES_OPTION) {
         setError('First build your course from your notes, then come back to create the class.')
         setBusy(false)
         return
@@ -820,14 +827,22 @@ function CreateClass({
           </div>
           <div className="share-field">
             <label htmlFor="class-course">Subject</label>
-            <select id="class-course" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
+            <select
+              id="class-course"
+              value={courseId}
+              onChange={(e) => {
+                setCourseId(e.target.value)
+                setError('')
+              }}
+            >
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
                 </option>
               ))}
-              <option value={CUSTOM_OPTION}>
-                {built ? `My course from notes: ${built.title}` : 'Any other subject (build it from your notes)'}
+              {built && <option value={CUSTOM_OPTION}>{`My course from notes: ${built.title}`}</option>}
+              <option value={built ? NEW_NOTES_OPTION : CUSTOM_OPTION}>
+                {built ? 'Any other subject (build a new course from notes)' : 'Any other subject (build it from your notes)'}
               </option>
             </select>
           </div>
@@ -835,14 +850,19 @@ function CreateClass({
             Create class
           </button>
         </div>
-        {courseId === CUSTOM_OPTION && (
+        {courseId === CUSTOM_OPTION && built && (
           <div className="class-notes">
             <p className="section-lede">
-              {built
-                ? `Your course "${built.title}" is ready. Enter the class name and press Create class.`
-                : 'Paste your notes or upload a file below, then press Build my diagnostic. The class is created after that.'}
+              {`Your course "${built.title}" is ready. Enter the class name and press Create class.`}
             </p>
-            {!built && <Notes onBuilt={setBuilt} />}
+          </div>
+        )}
+        {((courseId === CUSTOM_OPTION && !built) || courseId === NEW_NOTES_OPTION) && (
+          <div className="class-notes">
+            <p className="section-lede">
+              Paste your notes or upload a file below, then press Build my diagnostic. The class is created after that.
+            </p>
+            <Notes onBuilt={onNotesBuilt} />
           </div>
         )}
         {error && (
