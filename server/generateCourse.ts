@@ -14,6 +14,10 @@ export const MAX_FILE_BYTES = 3_000_000
 export type NotesFile = { mimeType: string; data: string }
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
+// Used when the main model is overloaded, over quota or too slow, so a build still finishes.
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash'
+// How long the main model gets before the fallback takes over (the route allows 300 s in all).
+const PRIMARY_BUDGET_MS = 75_000
 
 const DraftSchema = z.object({
   title: z.string().describe('Short course/topic title, e.g. "Cell biology: membranes"'),
@@ -70,6 +74,12 @@ export async function withRetry<T>(fn: () => Promise<T>, delaysMs: number[] = [2
   }
 }
 
+/** Overload, quota, server errors and timeouts move the build to the fallback model; bad input does not. */
+export function shouldFallBack(err: unknown): boolean {
+  if (err instanceof ApiError) return [429, 500, 502, 503, 504].includes(err.status)
+  return err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError' || /abort|timed? ?out/i.test(err.message))
+}
+
 export async function generateCourse(notes: string, ai: GoogleGenAI, file?: NotesFile): Promise<Course> {
   const text = notes.trim()
   if (!file && text.length < MIN_NOTES_CHARS) throw new NotesError('Paste a bit more: at least a few paragraphs of notes.')
@@ -85,18 +95,26 @@ export async function generateCourse(notes: string, ai: GoogleGenAI, file?: Note
       ]
     : `<notes>\n${text}\n</notes>`
 
-  const response = await withRetry(() =>
+  const request = (model: string, abortSignal?: AbortSignal) =>
     ai.models.generateContent({
-      model: MODEL,
+      model,
       contents,
       config: {
         systemInstruction: SYSTEM,
         responseMimeType: 'application/json',
         responseJsonSchema,
         maxOutputTokens: 16000,
+        abortSignal,
       },
-    }),
-  )
+    })
+
+  let response: Awaited<ReturnType<typeof request>>
+  try {
+    response = await withRetry(() => request(MODEL, AbortSignal.timeout(PRIMARY_BUDGET_MS)), [2000])
+  } catch (err) {
+    if (!shouldFallBack(err) || FALLBACK_MODEL === MODEL) throw err
+    response = await withRetry(() => request(FALLBACK_MODEL))
+  }
 
   const finish: string | undefined = response.candidates?.[0]?.finishReason
   if (finish === 'MAX_TOKENS') throw new NotesError('The notes are too long to turn into one map. Try a shorter section.')

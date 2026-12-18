@@ -48,3 +48,14 @@ describe('withRetry', () => {
     }
   })
 })
+
+describe('shouldFallBack', () => {
+  it('falls back on overload, quota and timeouts, not on bad requests', async () => {
+    const { shouldFallBack } = await import('./generateCourse')
+    const { ApiError } = await import('@google/genai')
+    expect(shouldFallBack(new ApiError({ message: 'busy', status: 503 }))).toBe(true)
+    expect(shouldFallBack(new ApiError({ message: 'quota', status: 429 }))).toBe(true)
+    expect(shouldFallBack(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }))).toBe(true)
+    expect(shouldFallBack(new ApiError({ message: 'bad', status: 400 }))).toBe(false)
+  })
+})
