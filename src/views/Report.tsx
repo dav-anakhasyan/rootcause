@@ -80,7 +80,6 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
   const allGood = root.length === 0 && d.blocked.length === 0
   const hasDownstream = root.some((id) => d.evidence[id].downstreamWrong > 0)
   const canRecheck = (id: string) => course.questions.some((q) => q.concepts.includes(id))
-  const canCheck = root.length > 0 && canRecheck(root[0])
   const described = new Set<string>()
 
   const manual = (
@@ -365,20 +364,12 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
       </section>
 
       <div className="report-actions">
-        {canCheck && (
-          <button className="btn btn-primary" onClick={() => onRecheck(root[0], d.rootGapProbability[root[0]])}>
-            Check me again on {name(root[0])}
-          </button>
-        )}
-        <button className={`btn ${canCheck ? 'btn-quiet' : 'btn-primary'}`} onClick={onRestart}>
+        <button className="btn btn-primary" onClick={onRestart}>
           Retake the diagnostic
         </button>
         <button className="btn btn-quiet" onClick={() => print()} title="Opens the print window. Choose PDF, then Save as PDF.">
           Print or save as PDF
         </button>
-        <a className="btn btn-quiet" href="#how">
-          How the diagnosis works
-        </a>
       </div>
     </div>
   )
