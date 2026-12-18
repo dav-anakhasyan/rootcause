@@ -3,6 +3,7 @@ import { ConceptGraph } from '../components/ConceptGraph'
 import type { Course } from '../engine/types'
 import { SAMPLE_NOTES } from '../courses/sampleNotes'
 import { ACCEPT, formatSize, readNotesFile, type Attachment } from '../lib/readNotesFile'
+import { saveCustomCourse } from '../lib/customCourse'
 
 const MIN = 200
 const MAX = 40_000
@@ -59,6 +60,7 @@ export function Notes({ onStart }: { onStart: (course: Course) => void }) {
       })
       const data = await res.json().catch(() => ({ error: 'The server sent an unreadable answer.' }))
       if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`)
+      saveCustomCourse(data as Course)
       setState({ kind: 'ready', course: data as Course })
     } catch (e) {
       if ((e as Error).name === 'AbortError') return

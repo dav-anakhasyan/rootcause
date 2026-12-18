@@ -32,9 +32,11 @@ export interface TeacherStore {
 
 export interface ClassMeta {
   name: string
+  /** A built-in course id, or 'custom' when courseData holds the class's own course. */
   course: string
   keyHash: string
   createdAt: string
+  courseData?: unknown
 }
 
 export interface Submission {

@@ -1,9 +1,10 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { ClassError, createClass, listClass, NO_CLASS, normalizeCode, verifyClass } from './classes.js'
+import { ClassError, createClass, listClass, NO_CLASS, normalizeCode, publicCourseId, verifyClass } from './classes.js'
+import { courseFor, CUSTOM, customId } from './customCourse.js'
 import type { ClassStore, SessionRecord, Submission, TeacherRecord, TeacherStore } from './classStore.js'
 
 type Store = ClassStore & TeacherStore
-type ClassSummary = { code: string; name: string; course: string }
+type ClassSummary = { code: string; name: string; course: string; courseData?: unknown }
 
 const USERNAME_RE = /^[A-Za-z0-9._-]+$/
 const USERNAME_MSG = 'Username: 3 to 32 letters, numbers, dots, dashes or underscores.'
@@ -164,7 +165,10 @@ export async function me(store: Store, token: unknown): Promise<{ username: stri
   const classes: ClassSummary[] = []
   for (const c of rec.classes) {
     const meta = await store.getMeta(c.code)
-    if (meta) classes.push({ code: c.code, name: meta.name, course: meta.course })
+    if (!meta) continue
+    if (meta.course === CUSTOM)
+      classes.push({ code: c.code, name: meta.name, course: customId(c.code), courseData: courseFor(c.code, meta.courseData) })
+    else classes.push({ code: c.code, name: meta.name, course: meta.course })
   }
   return { username: rec.username, classes }
 }
@@ -172,13 +176,13 @@ export async function me(store: Store, token: unknown): Promise<{ username: stri
 export async function createClassFor(
   store: Store,
   token: unknown,
-  input: { name: unknown; course: unknown },
+  input: { name: unknown; course: unknown; courseData?: unknown },
 ): Promise<ClassSummary> {
   const { id, rec } = await teacherFor(store, token)
   const made = await createClass(store, input)
   // ponytail: read-modify-write on the teacher file, so two classes created in the same instant can drop one. per-teacher lock if that ever happens
   await store.saveTeacher(id, { ...rec, classes: [...rec.classes, { code: made.code, key: made.key }] })
-  return { code: made.code, name: made.name, course: made.course }
+  return { code: made.code, name: made.name, course: made.course, ...(made.courseData ? { courseData: made.courseData } : {}) }
 }
 
 export async function addClassFor(
@@ -190,7 +194,7 @@ export async function addClassFor(
   const { code, meta } = await verifyClass(store, input)
   if (!rec.classes.some((c) => c.code === code))
     await store.saveTeacher(id, { ...rec, classes: [...rec.classes, { code, key: input.key as string }] })
-  return { code, name: meta.name, course: meta.course }
+  return { code, name: meta.name, course: publicCourseId(code, meta) }
 }
 
 export async function listClassFor(

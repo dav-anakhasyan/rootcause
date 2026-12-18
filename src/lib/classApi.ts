@@ -7,12 +7,13 @@ export interface ClassRecord {
   course: string
 }
 
-/** The class a student joined on this device. */
+/** The class a student joined on this device. courseData is set when the class uses its own course. */
 export interface JoinInfo {
   code: string
   name: string
   className: string
   course: string
+  courseData?: Course
 }
 
 export interface ClassSubmission {
@@ -24,9 +25,12 @@ export interface ClassSubmission {
 export interface ClassList {
   name: string
   course: string
+  courseData?: Course
   createdAt: string
   submissions: ClassSubmission[]
 }
+
+import type { Course } from '../engine/types'
 
 const CLASSES_KEY = 'rootcause:classes'
 const JOIN_KEY = 'rootcause:join'
@@ -64,7 +68,7 @@ export const createClass = (name: string, course: string) =>
   call<ClassRecord>({ action: 'create', name, course })
 
 export const classInfo = (code: string) =>
-  call<{ name: string; course: string }>({ action: 'info', code: normalizeCode(code) })
+  call<{ name: string; course: string; courseData?: Course }>({ action: 'info', code: normalizeCode(code) })
 
 export async function submitResult(code: string, name: string, studentCode: string): Promise<void> {
   await call<{ ok: true }>({ action: 'submit', code: normalizeCode(code), name, studentCode })
