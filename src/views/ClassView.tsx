@@ -19,7 +19,9 @@ import {
   logout,
   moveDeviceClasses,
   readTeacher,
+  requestReset,
   resetPassword,
+  resetWithToken,
   removeClass,
   savePendingTeach,
   saveTeacher,
@@ -61,9 +63,11 @@ interface Props {
   onStart: (course: Course) => void
   /** From a teacher link (#teach=CODE.KEY,CODE.KEY): add those classes to the account and open the first. */
   teach?: TeachLink[]
+  /** From a password reset link in the email (#reset=TOKEN). */
+  resetToken?: string
 }
 
-export function ClassView({ courses, onStart, teach }: Props) {
+export function ClassView({ courses, onStart, teach, resetToken }: Props) {
   const [sample, setSample] = useState(false)
   const [teacher, setTeacher] = useState<Teacher | null>(readTeacher)
   /** The recovery code of a teacher who just signed up or reset: shown once, then forgotten here. */
@@ -289,7 +293,11 @@ export function ClassView({ courses, onStart, teach }: Props) {
               {localClasses.map((c) => c.name).join(', ')}. Log in or create an account here to keep them in your account.
             </p>
           )}
-          <TeacherAuth notice={notice} onAuthed={signedIn} />
+          {resetToken ? (
+            <ResetFromLink token={resetToken} onDone={signedIn} />
+          ) : (
+            <TeacherAuth notice={notice} onAuthed={signedIn} />
+          )}
         </>
       )}
 
@@ -469,6 +477,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [recoveryCode, setRecoveryCode] = useState('')
+  const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -505,7 +514,7 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
       const t = isReset
         ? await resetPassword(name, recoveryCode, password)
         : isNew
-          ? await signup(name, password)
+          ? await signup(name, password, email.trim() || undefined)
           : await login(name, password)
       setPassword('')
       setRecoveryCode('')
@@ -583,8 +592,22 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
           </button>
         </div>
         {isNew && (
+          <div className="share-field">
+            <label htmlFor="teacher-email">Email (optional)</label>
+            <input
+              id="teacher-email"
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+        )}
+        {isNew && (
           <p className="section-lede">
-            No email needed. You get a recovery code when you create the account; keep it, because it is the only way to
+            Keep your recovery code too. You get a recovery code when you create the account; keep it, because it is the only way to
             reset your password.
           </p>
         )}
@@ -612,11 +635,117 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
           {isReset ? 'Set new password' : isNew ? 'Create account' : 'Log in'}
         </button>
       </form>
+      {isReset && <EmailResetLink />}
     </section>
   )
 }
 
 const CUSTOM_OPTION = 'my-notes-course'
+
+/** Asks for a reset link by email. Same answer whether or not the account exists. */
+function EmailResetLink() {
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!username.trim() || !email.trim()) {
+      setError('Enter your username and email.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await requestReset(username.trim(), email.trim())
+      setDone(true)
+    } catch (err) {
+      setError(messageOf(err, 'Could not send the link. Try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (done)
+    return (
+      <p role="status" className="section-lede">
+        If that username has this email, a reset link is on its way. The link works for 30 minutes.
+      </p>
+    )
+  return (
+    <form className="share teacher-form" onSubmit={submit}>
+      <p className="section-lede">Or get a reset link by email (only if you added an email when you created the account).</p>
+      <div className="share-field">
+        <label htmlFor="reset-email-user">Username</label>
+        <input id="reset-email-user" autoComplete="username" maxLength={60} value={username} onChange={(e) => setUsername(e.target.value)} />
+      </div>
+      <div className="share-field">
+        <label htmlFor="reset-email-addr">Email</label>
+        <input id="reset-email-addr" type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      {error && (
+        <p role="alert" className="notes-error">
+          {error}
+        </p>
+      )}
+      <button className="btn btn-quiet" type="submit" disabled={busy}>
+        Email me a reset link
+      </button>
+    </form>
+  )
+}
+
+/** Opened from the email link: choose a new password. */
+function ResetFromLink({ token, onDone }: { token: string; onDone: (t: Teacher) => void }) {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const t = await resetWithToken(token, password)
+      setPassword('')
+      history.replaceState(null, '', location.pathname)
+      onDone(t)
+    } catch (err) {
+      setError(messageOf(err, 'Could not reset the password.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="teacher-card" aria-labelledby="reset-link-h">
+      <h2 id="reset-link-h" className="section-title">
+        Choose a new password
+      </h2>
+      <form className="share teacher-form" onSubmit={submit}>
+        <div className="share-field">
+          <label htmlFor="reset-link-password">New password</label>
+          <input
+            id="reset-link-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="notes-error">
+            {error}
+          </p>
+        )}
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          Set new password
+        </button>
+      </form>
+    </section>
+  )
+}
 
 function CreateClass({
   token,
