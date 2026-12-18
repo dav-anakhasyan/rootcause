@@ -162,13 +162,22 @@ function MainApp() {
     setSubmission({ status: 'sending', className, studentCode })
     submitResult(j.code, j.name, studentCode).then(
       () => setSubmission({ status: 'ok', className, studentCode }),
-      (err: unknown) =>
-        setSubmission({
-          status: 'error',
-          className,
-          studentCode,
-          error: err instanceof Error ? err.message : 'Could not send your result. Try again.',
-        }),
+      (err: unknown) => {
+        const message = err instanceof Error ? err.message : 'Could not send your result. Try again.'
+        // The class is gone (removed or the code is wrong): forget the join so the next test is not sent there too.
+        if (/No class with this code/.test(message)) {
+          saveJoin(null)
+          setJoin(null)
+          setSubmission({
+            status: 'error',
+            className,
+            studentCode,
+            error: `${className} no longer exists, so your result was not sent. Your answers stay on this device.`,
+          })
+          return
+        }
+        setSubmission({ status: 'error', className, studentCode, error: message })
+      },
     )
   }
   const finish = (model: DiagnosticModel, answers: Answer[], demo?: boolean, recheck?: { concept: string; before: number }) => {
