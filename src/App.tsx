@@ -23,7 +23,7 @@ type View =
   | { name: 'report'; model: DiagnosticModel; history: Answer[]; demo?: boolean; recheck?: { concept: string; before: number } }
   | { name: 'how' }
   | { name: 'notes' }
-  | { name: 'class'; teach?: TeachLink[] }
+  | { name: 'class'; teach?: TeachLink[]; resetToken?: string }
 
 const course = linearAlgebra
 const COURSES = [linearAlgebra, algebra]
@@ -91,6 +91,8 @@ function unhash(s: string): string {
 function viewFromHash(): View {
   if (location.hash === '#how') return { name: 'how' }
   if (location.hash === '#notes') return { name: 'notes' }
+  const resetLink = location.hash.match(/^#reset=([A-Za-z0-9_-]+)$/)
+  if (resetLink) return { name: 'class', resetToken: resetLink[1] }
   if (location.hash === '#class') return { name: 'class' }
   if (location.hash === '#report') return restoreReport() ?? { name: 'landing' }
   const join = location.hash.match(/^#join=(.+)$/)
@@ -294,7 +296,9 @@ function MainApp() {
         )}
         {view.name === 'how' && <HowItWorks course={course} onStart={() => start()} />}
         {view.name === 'notes' && <Notes onStart={(c) => start(c)} />}
-        {view.name === 'class' && <ClassView courses={CLASSES} onStart={(c) => start(c)} teach={view.teach} />}
+        {view.name === 'class' && (
+          <ClassView courses={CLASSES} onStart={(c) => start(c)} teach={view.teach} resetToken={view.resetToken} />
+        )}
       </main>
 
       <footer className="footer">

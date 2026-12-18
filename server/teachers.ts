@@ -69,6 +69,16 @@ async function recoveryFields(code: string): Promise<{ recoverySalt: string; rec
   return { recoverySalt: salt.toString('base64'), recoveryHash: (await derive(normalizeRecovery(code), salt)).toString('hex') }
 }
 
+/** Optional email: empty means none. Throws when it is filled in but not an email address. */
+function cleanEmail(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null
+  const email = value.trim().toLowerCase()
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ClassError(400, 'Enter a valid email address, or leave it empty.')
+  return email
+}
+
+export type SendEmail = (to: string, subject: string, text: string) => Promise<void>
+
 function codeArg(value: unknown): string {
   return typeof value === 'string' ? normalizeCode(value) : ''
 }
@@ -84,7 +94,8 @@ async function startSession(store: Store, id: string, username: string): Promise
 async function teacherFor(store: Store, token: unknown): Promise<{ id: string; rec: TeacherRecord }> {
   if (typeof token !== 'string' || token.length === 0) throw new ClassError(401, RELOG)
   const session = await store.getSession(sha256(token))
-  if (!session || Date.parse(session.expiresAt) <= Date.now()) throw new ClassError(401, RELOG)
+  if (!session || session.purpose === 'reset' || Date.parse(session.expiresAt) <= Date.now())
+    throw new ClassError(401, RELOG)
   const rec = await store.getTeacher(session.teacher)
   if (!rec) throw new ClassError(401, RELOG)
   return { id: session.teacher, rec }
@@ -92,10 +103,11 @@ async function teacherFor(store: Store, token: unknown): Promise<{ id: string; r
 
 export async function signup(
   store: Store,
-  input: { username: unknown; password: unknown },
+  input: { username: unknown; password: unknown; email?: unknown },
 ): Promise<{ token: string; username: string; recoveryCode: string }> {
   const username = cleanUsername(input.username)
   const password = cleanPassword(input.password)
+  const email = cleanEmail(input.email)
   const id = teacherIdOf(username)
   const salt = randomBytes(16)
   const recoveryCode = newRecoveryCode()
@@ -106,6 +118,7 @@ export async function signup(
     classes: [],
     createdAt: new Date().toISOString(),
     ...(await recoveryFields(recoveryCode)),
+    ...(email ? { email } : {}),
   }
   if (!(await store.createTeacher(id, rec))) throw new ClassError(409, TAKEN)
   return { ...(await startSession(store, id, username)), recoveryCode }
@@ -217,4 +230,61 @@ export async function removeClassFor(store: Store, token: unknown, input: { code
   const classes = rec.classes.filter((c) => c.code !== code)
   if (classes.length !== rec.classes.length) await store.saveTeacher(id, { ...rec, classes })
   return { ok: true }
+}
+
+const RESET_MS = 30 * 60_000
+
+/**
+ * Emails a one-time reset link when the username and email match an account.
+ * Always answers the same way, so it does not reveal which accounts exist.
+ */
+export async function requestReset(
+  store: Store,
+  input: { username: unknown; email: unknown; baseUrl: string },
+  send: SendEmail,
+): Promise<{ ok: true }> {
+  const name = typeof input.username === 'string' ? input.username.trim() : ''
+  const email = cleanEmail(input.email)
+  const id = teacherIdOf(name)
+  const rec = name && email ? await store.getTeacher(id) : null
+  if (rec && rec.email === email) {
+    const token = randomBytes(32).toString('base64url')
+    await store.createSession(sha256(token), {
+      teacher: id,
+      expiresAt: new Date(Date.now() + RESET_MS).toISOString(),
+      purpose: 'reset',
+    })
+    await send(
+      email,
+      'Reset your RootCause password',
+      `Open this link within 30 minutes to choose a new password (it works once):\n\n${input.baseUrl}/#reset=${token}\n\nIf you did not ask for this, ignore this email.`,
+    )
+  }
+  return { ok: true }
+}
+
+/** Sets a new password with a reset link token. The link works once. */
+export async function resetWithToken(
+  store: Store,
+  input: { token: unknown; password: unknown },
+): Promise<{ token: string; username: string; recoveryCode: string }> {
+  const password = cleanPassword(input.password)
+  if (typeof input.token !== 'string' || input.token.length === 0) throw new ClassError(401, 'This reset link is not valid.')
+  const key = sha256(input.token)
+  const link = await store.getSession(key)
+  if (!link || link.purpose !== 'reset' || Date.parse(link.expiresAt) <= Date.now())
+    throw new ClassError(401, 'This reset link has expired or was already used. Ask for a new one.')
+  const rec = await store.getTeacher(link.teacher)
+  if (!rec) throw new ClassError(401, 'This reset link is not valid.')
+  await store.deleteSession(key)
+
+  const newSalt = randomBytes(16)
+  const newCode = newRecoveryCode()
+  await store.saveTeacher(link.teacher, {
+    ...rec,
+    salt: newSalt.toString('base64'),
+    hash: (await derive(password, newSalt)).toString('hex'),
+    ...(await recoveryFields(newCode)),
+  })
+  return { ...(await startSession(store, link.teacher, rec.username)), recoveryCode: newCode }
 }

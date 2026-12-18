@@ -9,9 +9,12 @@ import {
   logout,
   me,
   removeClassFor,
+  requestReset,
   resetPassword,
+  resetWithToken,
   signup,
 } from '../server/teachers.js'
+import { emailConfigured, sendEmail } from '../server/email.js'
 
 // Large enough for a class that carries its own course (up to about 200 KB of course JSON).
 const MAX_BODY_BYTES = 260_000
@@ -24,7 +27,7 @@ const limits = {
   other: createRateLimiter({ limit: 600, windowMs: 10 * MINUTE }),
 }
 
-const ACTIONS = ['signup', 'login', 'reset-password', 'logout', 'me', 'create-class', 'add-class', 'list-class', 'remove-class'] as const
+const ACTIONS = ['signup', 'login', 'reset-password', 'request-reset', 'reset-with-token', 'logout', 'me', 'create-class', 'add-class', 'list-class', 'remove-class'] as const
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -104,6 +107,15 @@ export async function POST(request: Request): Promise<Response> {
         return json(await signup(store, { username: body.username, password: body.password }))
       case 'login':
         return json(await login(store, { username: body.username, password: body.password }))
+      case 'request-reset': {
+        if (!emailConfigured()) return json({ error: 'Email reset is not set up yet. Use your recovery code.' }, 503)
+        const origin = process.env.APP_URL || `https://${request.headers.get('host') ?? 'localhost'}`
+        return json(
+          await requestReset(store, { username: body.username, email: body.email, baseUrl: origin }, sendEmail),
+        )
+      }
+      case 'reset-with-token':
+        return json(await resetWithToken(store, { token: body.token, password: body.password }))
       case 'reset-password':
         return json(
           await resetPassword(store, {

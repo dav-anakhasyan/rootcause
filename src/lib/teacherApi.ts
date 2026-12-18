@@ -91,7 +91,7 @@ export function takePendingTeach(): TeachLink[] {
   }
 }
 
-const AUTH_ACTIONS = ['login', 'signup', 'reset-password']
+const AUTH_ACTIONS = ['login', 'signup', 'reset-password', 'reset-with-token', 'request-reset']
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   let res: Response
@@ -116,7 +116,16 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-export const signup = (username: string, password: string) => call<Teacher>({ action: 'signup', username, password })
+export const signup = (username: string, password: string, email?: string) =>
+  call<Teacher>({ action: 'signup', username, password, ...(email ? { email } : {}) })
+
+/** Emails a reset link. Always the same answer, so it does not show whether the account exists. */
+export const requestReset = (username: string, email: string) =>
+  call<{ ok: true }>({ action: 'request-reset', username, email })
+
+/** Sets a new password from the link in the email. */
+export const resetWithToken = (token: string, password: string) =>
+  call<Teacher>({ action: 'reset-with-token', token, password })
 
 export const login = (username: string, password: string) => call<Teacher>({ action: 'login', username, password })
 

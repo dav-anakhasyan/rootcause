@@ -11,12 +11,16 @@ export interface TeacherRecord {
   /** Recovery code (shown once at signup or reset), stored as a scrypt hash. Absent on accounts made before recovery existed. */
   recoverySalt?: string
   recoveryHash?: string
+  /** Optional, lower case. Used only to send password reset links. */
+  email?: string
 }
 
 export interface SessionRecord {
   /** teacher file id */
   teacher: string
   expiresAt: string
+  /** 'reset' marks a one-time password reset link: it cannot log anyone in */
+  purpose?: 'reset'
 }
 
 export interface TeacherStore {
