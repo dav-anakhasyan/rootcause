@@ -373,8 +373,8 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
         <button className={`btn ${canCheck ? 'btn-quiet' : 'btn-primary'}`} onClick={onRestart}>
           Retake the diagnostic
         </button>
-        <button className="btn btn-quiet" onClick={() => print()}>
-          Save as PDF
+        <button className="btn btn-quiet" onClick={() => print()} title="Opens the print window. Choose PDF, then Save as PDF.">
+          Print or save as PDF
         </button>
         <a className="btn btn-quiet" href="#how">
           How the diagnosis works
