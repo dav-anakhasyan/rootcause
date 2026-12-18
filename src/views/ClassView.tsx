@@ -780,6 +780,11 @@ function CreateClass({
     setBusy(true)
     setError('')
     try {
+      if (courseId === CUSTOM_OPTION && !ownCourse) {
+        setError('First build your course from your notes, then come back to create the class.')
+        setBusy(false)
+        return
+      }
       const own = courseId === CUSTOM_OPTION && ownCourse ? ownCourse : null
       onCreated(own ? await createClass(token, clean, 'custom', own) : await createClass(token, clean, courseId))
       setName('')
@@ -816,15 +821,20 @@ function CreateClass({
                   {c.title}
                 </option>
               ))}
-              {ownCourse && (
-                <option value={CUSTOM_OPTION}>{`My course from notes: ${ownCourse.title}`}</option>
-              )}
+              <option value={CUSTOM_OPTION}>
+                {ownCourse ? `My course from notes: ${ownCourse.title}` : 'Any other subject (build it from your notes)'}
+              </option>
             </select>
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>
             Create class
           </button>
         </div>
+        {courseId === CUSTOM_OPTION && !ownCourse && (
+          <p className="section-lede">
+            Build the course from your notes first: <a href="#notes">open Your notes</a>, paste or upload the material and press Build my diagnostic.
+          </p>
+        )}
         {error && (
           <p role="alert" className="notes-error">
             {error}
