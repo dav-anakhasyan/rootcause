@@ -918,7 +918,8 @@ function ClassSummaryView({
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
   const qById = new Map(course.questions.map((q) => [q.id, q]))
   const byName = new Map(cls.students.map((s) => [s.name, s]))
-  const name = (id: string) => byId.get(id)!.name
+  // A topic id from a result that is not in this course: show the id instead of crashing the page.
+  const name = (id: string) => byId.get(id)?.name ?? id
   const n = cls.students.length
   const howMany = (k: number) => `${k} student${k === 1 ? '' : 's'}`
   const [top, second] = cls.causes
@@ -930,7 +931,7 @@ function ClassSummaryView({
       : focus === 'groups' && (cls.causes.find((c) => c.id === id)?.count ?? 0) >= 2
   const rootProb = Object.fromEntries(course.concepts.map((c) => [c.id, circled(c.id) ? 1 : 0]))
   const rank = new Map(cls.causes.map((c, i) => [c.id, i]))
-  const order = (id?: string) => (id ? rank.get(id)! : cls.causes.length)
+  const order = (id?: string) => (id ? (rank.get(id) ?? cls.causes.length) : cls.causes.length)
   const students = [...cls.students].sort(
     (a, b) => order(a.rootGaps[0]) - order(b.rootGaps[0]) || b.confidence - a.confidence,
   )
