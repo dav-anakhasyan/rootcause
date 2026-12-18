@@ -71,7 +71,8 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
   const [code, setCode] = useState('')
   const [status, setStatus] = useState('')
   const byId = new Map(course.concepts.map((c) => [c.id, c]))
-  const name = (id: string) => byId.get(id)!.name
+  // A topic id that is not in this course is shown as the id, never a crash.
+  const name = (id: string) => byId.get(id)?.name ?? id
   const qById = new Map(course.questions.map((q) => [q.id, q]))
   const wrong = history.filter((h) => !h.correct).length
 
@@ -118,6 +119,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
         >
           Copy code for my teacher
         </button>
+        {!studentName.trim() && <p className="section-lede">Type your name above first, then copy the code.</p>}
       </div>
       {code && (
         <input
@@ -272,7 +274,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
               : 'Start at 1. Each step needs the ones before it, so this order is the fastest way to fix your mistakes.'}
           </p>
           <ol className="path-list">
-            {d.path.map((id) => {
+            {d.path.filter((id) => byId.has(id)).map((id) => {
               const c = byId.get(id)!
               const isRoot = root.includes(id)
               const missingPrereqs = c.prereqs.filter((p) => d.mastery[p] < 0.5)
@@ -333,7 +335,7 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
             <span className="review-count">{history.length} questions</span>
           </summary>
           <ol className="review-list">
-            {history.map((h) => {
+            {history.filter((h) => qById.has(h.questionId)).map((h) => {
               const q = qById.get(h.questionId)!
               return (
                 <li key={h.questionId} className={h.correct ? 'is-correct' : 'is-wrong'}>

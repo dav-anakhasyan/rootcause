@@ -10,6 +10,7 @@ const limit = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 })
 
 /** POST { notes: string, file?: { mimeType, data (base64) } } -> Course JSON */
 export async function POST(request: Request): Promise<Response> {
+  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405, headers: { Allow: 'POST' } })
   const declared = request.headers.get('content-length')
   if (declared && Number(declared) > MAX_BODY_BYTES)
     return Response.json({ error: 'This upload is too large. PDFs and photos can be up to 3 MB.' }, { status: 413 })

@@ -21,6 +21,7 @@ function json(body: unknown, status = 200): Response {
  * Errors: { error } with the status shown above.
  */
 export async function POST(request: Request): Promise<Response> {
+  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405, headers: { Allow: 'POST' } })
   const declared = request.headers.get('content-length')
   if (declared && Number(declared) > MAX_BODY_BYTES) return json({ error: 'This request is too large.' }, 413)
 

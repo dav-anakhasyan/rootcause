@@ -203,8 +203,10 @@ export async function listClassFor(
   input: { code: unknown },
 ): Promise<{ name: string; course: string; createdAt: string; submissions: Submission[] }> {
   const { rec } = await teacherFor(store, token)
+  const wanted = codeArg(input.code)
+  if (!wanted) throw new ClassError(400, 'Choose a class to open.')
   // 404 for classes this teacher does not own, so codes of other teachers are not revealed
-  const mine = rec.classes.find((c) => c.code === codeArg(input.code))
+  const mine = rec.classes.find((c) => c.code === wanted)
   if (!mine) throw new ClassError(404, NO_CLASS)
   return listClass(store, { code: mine.code, key: mine.key })
 }
