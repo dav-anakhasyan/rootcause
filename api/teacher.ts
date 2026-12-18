@@ -139,6 +139,9 @@ export async function POST(request: Request): Promise<Response> {
     }
   } catch (err) {
     if (err instanceof ClassError) return json({ error: err.message }, err.status)
+    // Email refusals are explained to the teacher (Resend's reason, never the key).
+    if (action === 'request-reset' && err instanceof Error && err.message.startsWith('Email could not be sent'))
+      return json({ error: err.message }, 502)
     console.error(err)
     return json({ error: 'Something went wrong. Try again in a minute.' }, 500)
   }

@@ -15,5 +15,10 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from, to: [to], subject, text }),
   })
-  if (!res.ok) throw new Error(`Email could not be sent (${res.status}).`)
+  if (!res.ok) {
+    // Resend explains the refusal (for example: sender domain not verified). The key is never included.
+    const detail = (await res.text().catch(() => '')).slice(0, 300)
+    console.error('Resend refused the email', res.status, detail)
+    throw new Error(`Email could not be sent (${res.status}): ${detail}`)
+  }
 }
