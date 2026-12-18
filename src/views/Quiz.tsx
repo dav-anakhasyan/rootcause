@@ -253,7 +253,6 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave, initialHi
                   className={`option ${state}`}
                   onClick={() => answer(i)}
                   disabled={!!answered}
-                  aria-label={`Option ${LETTERS[i]}`}
                 >
                   <span className="option-key mono">{LETTERS[i]}</span>
                   <MathText className="option-text" text={opt} />
