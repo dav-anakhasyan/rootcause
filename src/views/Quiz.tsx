@@ -139,7 +139,6 @@ export function Quiz({ course, onFinish, demo, recheck, join, onLeave, initialHi
     if (answered && !autoplay) nextRef.current?.focus()
   }, [answered, autoplay])
 
-  // Demo mode: a simulated student answers on their own.
   useEffect(() => {
     if (!autoplay || !demo) return
     const t = setTimeout(

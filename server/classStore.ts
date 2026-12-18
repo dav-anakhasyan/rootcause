@@ -64,7 +64,7 @@ const SESSION_DAYS = 30
 
 /** In-memory store for `npm run dev` and tests. Data is lost on restart and not shared between instances. */
 export function createMemoryStore(): ClassStore & TeacherStore {
-  // ponytail: no size cap, fine for a dev server; blob store is the real one
+  // No size cap: fine for a dev server, the blob store is the real one.
   const classes = new Map<string, { meta: ClassMeta; subs: Submission[] }>()
   const teachers = new Map<string, TeacherRecord>()
   const sessions = new Map<string, SessionRecord>()
@@ -119,7 +119,7 @@ export function createBlobStore(): ClassStore & TeacherStore {
       return readJson<TeacherRecord>(`teachers/${id}.json`)
     },
     async createTeacher(id, rec) {
-      // ponytail: check-then-put, same race as createMeta; allowOverwrite stays false so a race errors instead of clobbering
+      // Check-then-put, same race as createMeta; allowOverwrite stays false so a race errors instead of clobbering.
       if (await readJson(`teachers/${id}.json`)) return false
       await put(`teachers/${id}.json`, JSON.stringify(rec), {
         access: 'private',
@@ -156,7 +156,7 @@ export function createBlobStore(): ClassStore & TeacherStore {
       return readJson<ClassMeta>(`classes/${code}/meta.json`)
     },
     async createMeta(code, meta) {
-      // ponytail: check-then-put, two teachers hitting the same code in the same instant could both win; odds are negligible at 6 chars
+      // Check-then-put: two teachers hitting the same code in the same instant could both win; odds are negligible at 6 chars.
       if (await readJson(`classes/${code}/meta.json`)) return false
       await put(`classes/${code}/meta.json`, JSON.stringify(meta), {
         access: 'private',

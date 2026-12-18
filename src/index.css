@@ -106,7 +106,6 @@ a {
   white-space: nowrap;
 }
 
-/* Buttons — one vocabulary across the app */
 .btn {
   display: inline-flex;
   align-items: center;

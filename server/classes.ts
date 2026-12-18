@@ -122,7 +122,7 @@ export async function submit(
   return { ok: true }
 }
 
-/** Checks a class code and its teacher key. Returns the normalized code and the class meta. */
+/** Checks a class code and its teacher key. */
 export async function verifyClass(
   store: ClassStore,
   input: { code: unknown; key: unknown },
@@ -139,8 +139,6 @@ export async function listClass(
   input: { code: unknown; key: unknown },
 ): Promise<{ name: string; course: string; courseData?: unknown; createdAt: string; submissions: Submission[] }> {
   const { code, meta } = await verifyClass(store, input)
-
-  // store returns newest first
   const submissions = await store.listSubmissions(code)
   if (meta.course === CUSTOM)
     return { name: meta.name, course: customId(code), courseData: courseFor(code, meta.courseData), createdAt: meta.createdAt, submissions }

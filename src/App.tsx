@@ -147,7 +147,7 @@ function MainApp() {
               ? 'Your notes · RootCause'
               : view.name === 'class'
                 ? 'Class view · RootCause'
-              : 'RootCause: find the gap behind your mistakes'
+                : 'RootCause: find the gap behind your mistakes'
   }, [view])
 
   const start = (c: Course = course, demo = false) => {

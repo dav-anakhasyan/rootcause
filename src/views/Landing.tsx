@@ -32,7 +32,6 @@ interface Props {
   joinCode?: string
   /** The student joined a class: start the diagnostic for that subject. */
   onJoin: (courseId: string, courseData?: Course) => void
-  /** Back to the normal landing page. */
   onHome: () => void
   /** Clears the student's class join for the whole app. */
   onLeaveClass: () => void

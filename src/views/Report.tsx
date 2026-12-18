@@ -227,12 +227,12 @@ export function Report({ model, history, onRestart, onRecheck, demo, recheck, te
             repeated
               ? `The same wrong answers also depend on ${name(id)}.`
               : e.downstreamWrong > 0
-              ? `Your ${e.downstreamWrong} wrong answer${e.downstreamWrong > 1 ? 's' : ''} on ${short(
-                  e.downstreamConcepts.map(name),
-                )} also point here: ${
-                  e.downstreamConcepts.length > 1 ? 'those topics need' : 'that topic needs'
-                } ${name(id)}, so a gap in ${name(id)} makes ${e.downstreamConcepts.length > 1 ? 'them' : 'it'} hard too.`
-              : ''
+                ? `Your ${e.downstreamWrong} wrong answer${e.downstreamWrong > 1 ? 's' : ''} on ${short(
+                    e.downstreamConcepts.map(name),
+                  )} also point here: ${
+                    e.downstreamConcepts.length > 1 ? 'those topics need' : 'that topic needs'
+                  } ${name(id)}, so a gap in ${name(id)} makes ${e.downstreamConcepts.length > 1 ? 'them' : 'it'} hard too.`
+                : ''
           return (
             <p key={id} className="report-evidence">
               <span className="prob mono">{pct(p)}</span> <span>sure. {direct}{downstream}</span>

@@ -116,9 +116,9 @@ export async function POST(request: Request): Promise<Response> {
         return json(await login(store, { username: body.username, password: body.password }))
       case 'request-reset': {
         if (!emailConfigured()) return json({ error: 'Email reset is not set up yet. Use your recovery code.' }, 503)
-        const origin = process.env.APP_URL || `https://${request.headers.get('host') ?? 'localhost'}`
+        const baseUrl = process.env.APP_URL || `https://${request.headers.get('host') ?? 'localhost'}`
         return json(
-          await requestReset(store, { username: body.username, email: body.email, baseUrl: origin }, sendEmail),
+          await requestReset(store, { username: body.username, email: body.email, baseUrl }, sendEmail),
         )
       }
       case 'reset-with-token':

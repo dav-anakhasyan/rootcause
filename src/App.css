@@ -11,7 +11,6 @@ main {
   padding: 0 clamp(1rem, 4vw, 2.5rem);
 }
 
-/* Top bar */
 .topbar {
   position: sticky;
   top: 0;
@@ -80,7 +79,6 @@ main {
   color: var(--ink-2);
 }
 
-/* Shared type */
 .display {
   font-family: var(--font-serif);
   font-weight: 500;
@@ -108,7 +106,6 @@ main {
   margin-top: 0.35rem;
 }
 
-/* Landing */
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -266,7 +263,6 @@ main {
   max-width: 42ch;
 }
 
-/* Quiz */
 .quiz {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
@@ -493,7 +489,6 @@ main {
   min-width: 0;
 }
 
-/* Report */
 .report {
   display: flex;
   flex-direction: column;
@@ -707,7 +702,6 @@ main {
   gap: 0.75rem;
 }
 
-/* How it works */
 .how {
   max-width: 760px;
   padding-top: clamp(2rem, 5vw, 3.5rem);
@@ -800,7 +794,6 @@ main {
   box-shadow: 0 1px 2px oklch(0.21 0.02 345 / 0.12);
 }
 
-/* Responsive */
 @media (max-width: 900px) {
   .hero,
   .quiz {
@@ -835,7 +828,6 @@ main {
   }
 }
 
-/* Demo autoplay */
 .demo-banner {
   display: flex;
   flex-wrap: wrap;
@@ -864,7 +856,6 @@ main {
     display: none;
   }
 }
-/* Notes */
 .notes {
   display: flex;
   flex-direction: column;
@@ -1000,7 +991,6 @@ main {
   color: var(--ink-2);
 }
 
-/* Class view */
 .class-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -1303,7 +1293,6 @@ main {
   color: var(--pen);
 }
 
-/* Report: send the result to the teacher */
 .share {
   margin-top: 2rem;
   display: flex;
@@ -1371,7 +1360,6 @@ main {
   align-items: flex-start;
   gap: 0.5rem;
 }
-/* For teachers: log in or create an account */
 .teacher-card {
   display: flex;
   flex-direction: column;
@@ -1402,7 +1390,6 @@ main {
 .teacher-bar p {
   margin: 0;
 }
-/* Landing: join a class */
 .join-form {
   display: flex;
   flex-direction: column;
@@ -1447,7 +1434,6 @@ main {
 .join-panel .share-field input {
   min-width: 0;
 }
-/* Quiz: the class this diagnostic is for */
 .quiz-join {
   display: flex;
   flex-wrap: wrap;
@@ -1457,7 +1443,6 @@ main {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
-/* Class view: class list, code, panel */
 .class-list {
   display: flex;
   flex-wrap: wrap;
@@ -1600,7 +1585,6 @@ main {
   }
 }
 
-/* Notes: file upload */
 .notes-tools {
   display: flex;
   flex-wrap: wrap;

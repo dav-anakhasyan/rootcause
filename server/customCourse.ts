@@ -46,12 +46,7 @@ export function customId(code: string): string {
 
 /** Checks a course sent with a class. Throws with a readable message when it is not usable. */
 export function parseCustomCourse(input: unknown): Course {
-  let size = 0
-  try {
-    size = JSON.stringify(input)?.length ?? 0
-  } catch {
-    size = Infinity
-  }
+  const size = JSON.stringify(input)?.length ?? 0
   if (size > MAX_COURSE_CHARS) throw new Error('This course is too large to save with a class.')
   const parsed = CourseSchema.safeParse(input)
   if (!parsed.success) throw new Error('This course could not be saved. Build it again from your notes.')

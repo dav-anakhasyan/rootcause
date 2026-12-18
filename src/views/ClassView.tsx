@@ -7,8 +7,7 @@ import { decodeStudentCode } from '../engine/studentCode'
 import type { Course } from '../engine/types'
 import { readCustomCourse } from '../lib/customCourse'
 import { Notes } from './Notes'
-import { classInfo, formatCode, submitResult, type ClassSubmission } from '../lib/classApi'
-import { readClasses } from '../lib/classApi'
+import { classInfo, formatCode, readClasses, submitResult, type ClassSubmission } from '../lib/classApi'
 import {
   addClass,
   clearTeacher,
@@ -491,7 +490,6 @@ function TeacherAuth({ notice, onAuthed }: { notice: string; onAuthed: (t: Teach
     setError('')
   }
 
-  /** Switches to Create account, keeping the typed username and clearing the password. */
   const createInstead = () => {
     pick('signup')
     setPassword('')

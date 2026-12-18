@@ -145,7 +145,6 @@
   box-shadow: 0 0 0 4px oklch(0.21 0.02 345 / 0.08);
 }
 
-/* The red-pen circle around a root cause */
 .cg-pen {
   fill: none;
   stroke: var(--pen);

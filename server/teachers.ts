@@ -90,7 +90,6 @@ async function startSession(store: Store, id: string, username: string): Promise
   return { token, username }
 }
 
-
 async function teacherFor(store: Store, token: unknown): Promise<{ id: string; rec: TeacherRecord }> {
   if (typeof token !== 'string' || token.length === 0) throw new ClassError(401, RELOG)
   const session = await store.getSession(sha256(token))
@@ -194,7 +193,7 @@ export async function createClassFor(
 ): Promise<ClassSummary> {
   const { id, rec } = await teacherFor(store, token)
   const made = await createClass(store, input)
-  // ponytail: read-modify-write on the teacher file, so two classes created in the same instant can drop one. per-teacher lock if that ever happens
+  // Read-modify-write on the teacher file, so two classes created in the same instant can drop one. Add a per-teacher lock if that ever happens.
   await store.saveTeacher(id, { ...rec, classes: [...rec.classes, { code: made.code, key: made.key }] })
   return { code: made.code, name: made.name, course: made.course, ...(made.courseData ? { courseData: made.courseData } : {}) }
 }

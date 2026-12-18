@@ -25,7 +25,6 @@ const slug = (s: string) =>
     .slice(0, 40) || 'concept'
 
 export function normalizeCourse(draft: DraftCourse): Course {
-  // 1. Unique, clean ids (keep a map from the model's id to ours).
   const idMap = new Map<string, string>()
   const used = new Set<string>()
   const concepts = draft.concepts.slice(0, MAX_GENERATED_CONCEPTS).flatMap((c) => {
@@ -37,8 +36,8 @@ export function normalizeCourse(draft: DraftCourse): Course {
     return [{ ...c, id, name: c.name.trim() }]
   })
 
-  // 2. Prerequisites: only known ids, no self-loops, and — to guarantee a DAG — only concepts
-  //    listed earlier. The prompt asks for foundations first, so this rarely drops a real edge.
+  // Prerequisites: only known ids, no self-loops, and — to guarantee a DAG — only concepts
+  // listed earlier. The prompt asks for foundations first, so this rarely drops a real edge.
   const position = new Map(concepts.map((c, i) => [c.id, i]))
   for (const c of concepts) {
     c.prereqs = [
@@ -50,7 +49,6 @@ export function normalizeCourse(draft: DraftCourse): Course {
     ]
   }
 
-  // 3. Questions: valid concept, 2–5 distinct non-empty options, answer index in range.
   const questions: Course['questions'] = []
   const perConcept = new Map<string, number>()
   for (const q of draft.questions) {
@@ -73,8 +71,8 @@ export function normalizeCourse(draft: DraftCourse): Course {
     })
   }
 
-  // 4. A concept with no questions can never be measured: drop it and splice its prerequisites
-  //    into its dependents so the graph stays connected.
+  // A concept with no questions can never be measured: drop it and splice its prerequisites
+  // into its dependents so the graph stays connected.
   const measurable = new Set(questions.map((q) => q.concepts[0]))
   const keep = concepts.filter((c) => measurable.has(c.id))
   const dropped = new Map(concepts.filter((c) => !measurable.has(c.id)).map((c) => [c.id, c.prereqs]))
