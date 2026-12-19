@@ -4,7 +4,9 @@
 
 RootCause is a 5-minute adaptive diagnostic. It asks about ten questions, each chosen to be the most informative one at that moment, and uses **exact Bayesian inference over a prerequisite graph** to name the concept that is actually broken — not just the topic you got wrong most often — then gives you a study path in the order that unblocks the most.
 
-**Live demo: https://rootcause-seven.vercel.app** · Built for **Ryze Hacks 2026 · AI in Education**.
+**Live demo: https://rootcause-seven.vercel.app** · **Demo video: https://youtu.be/yR-MZYL1xOk** · Built for **Ryze Hacks 2026 · AI in Education**.
+
+No sign-up is needed to try it: pick a subject on the home page, or press **Watch a demo student**. For the teacher side, create an account under **For teachers**, or open **See an example class**.
 
 ![RootCause: the diagnosis circles Determinants on the prerequisite map](media/thumbnail.png)
 
@@ -26,8 +28,8 @@ Most quiz apps report "the topic with the most wrong answers". That is a symptom
 | **Root cause** | P(concept is not mastered ∧ all its prerequisites are mastered), summed over the posterior. |
 | **Next question** | The unasked question with the highest expected information gain (mutual information with the knowledge state). Stops when every concept is ≥ 90 % certain or after 15 questions. |
 | **Re-check** | After studying, "Check me again" re-asks only the root gap's questions, keeps the other answers, and shows the probability before and after. The last diagnosis is kept in the browser (localStorage), so a reload does not lose it. |
-| **Class view** | A teacher signs in with a username and password (`api/teacher.ts`; passwords hashed with scrypt, sessions expire after 30 days), creates a class (e.g. "5B Algebra") and gets a 6-character code and invite link. Students open the link or type the code, enter their name and take the test; the result goes straight into that class's table (`api/classes.ts`, private Vercel Blob storage, only name and answers are stored, submissions expire after 180 days; the teacher's key is stored as a SHA-256 hash). The teacher sees every student's gaps (a student with two gaps counts in both), one topic to re-teach when at least a quarter of the class shares it, otherwise groups, and with one click each student's map, test date and every answer. Classes never mix. Without the server, students can still copy a code and the teacher pastes it. A sample class of 28 simulated students with one weak lecture planted shows how often the diagnosis matched each student's true gap. |
-| **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. Notes can also be uploaded as a PDF, Word (.docx), PowerPoint (.pptx), text file or a photo; Word, PowerPoint and text are read in the browser, while PDFs and photos are read by Gemini (up to 3 MB). |
+| **Class view** | A teacher signs up with a username, password and email (`api/teacher.ts`; passwords hashed with scrypt, sessions expire after 30 days). A forgotten password is reset with an emailed one-time link, or with a recovery code shown once at sign-up. The teacher creates a class (e.g. "5B Algebra") picks a subject (a built-in course, or **Any other subject**, built from their own notes in the same form) and gets a 6-character code and invite link. Students open the link or type the code, enter their name and take the test; the result goes straight into that class's table (`api/classes.ts`, private Vercel Blob storage, only name and answers are stored, submissions expire after 180 days; the teacher's key is stored as a SHA-256 hash). The teacher sees every student's gaps (a student with two gaps counts in both), one topic to re-teach when at least a quarter of the class shares it, otherwise groups, and with one click each student's map, test date and every answer. Classes never mix. Without the server, students can still copy a code and the teacher pastes it. A sample class of 28 simulated students with one weak lecture planted shows how often the diagnosis matched each student's true gap. |
+| **Your notes** | Gemini (JSON-schema output) turns pasted notes into a concept map + questions; the same engine then diagnoses. Model output is validated and repaired (cycles, bad ids, invalid answer keys) before use. Notes can also be uploaded as a PDF, Word (.docx), PowerPoint (.pptx), text file or a photo; Word, PowerPoint and text are read in the browser, while PDFs and photos are read by Gemini (up to 3 MB). If Gemini's main model is overloaded or slow, the server switches to a second Gemini model after 75 s, so a build still finishes. |
 
 Full derivation with formulas: the **How it works** page in the app.
 
@@ -45,6 +47,11 @@ Stress test (students noisier than the model assumes): 57 % vs 30 % after 10 que
 Reproduce: `npm run evaluate` (deterministic seed).
 
 **Limitations.** Simulated, not real, students; slip/guess/prerequisite parameters are set by hand (they could be fitted with EM from response logs); exact inference is limited to ~16 concepts.
+
+## Testing
+
+- 61 unit tests (engine, validation, server): `npm test`.
+- End-to-end tests with Playwright: every student, teacher and API scenario run 10 times in Chrome, plus Firefox and mobile Chrome; accessibility checked with axe (0 serious issues, light and dark); layout checked from 320 to 1920 px. Live Lighthouse: accessibility, best practices and SEO 100.
 
 ## Screens
 
@@ -87,4 +94,4 @@ Stack: React + TypeScript + Vite, KaTeX, Vitest, Google Gen AI SDK (Gemini). No 
 
 ## Built with
 
-Built by David Anakhasyan during Ryze Hacks 2026 (Dec 10–17, 2026).
+Built by David Anakhasyan during Ryze Hacks 2026 (Dec 10–17, 2026), with Claude Code as a coding assistant. I designed the method, the model and the evaluation, and checked every result. The "Your notes" feature uses Google's Gemini API; the demo video narration is a synthetic voice (Kokoro).
