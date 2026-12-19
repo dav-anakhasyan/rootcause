@@ -22,14 +22,6 @@ export interface ClassSubmission {
   at: string
 }
 
-export interface ClassList {
-  name: string
-  course: string
-  courseData?: Course
-  createdAt: string
-  submissions: ClassSubmission[]
-}
-
 import type { Course } from '../engine/types'
 
 const CLASSES_KEY = 'rootcause:classes'
@@ -64,18 +56,12 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-export const createClass = (name: string, course: string) =>
-  call<ClassRecord>({ action: 'create', name, course })
-
 export const classInfo = (code: string) =>
   call<{ name: string; course: string; courseData?: Course }>({ action: 'info', code: normalizeCode(code) })
 
 export async function submitResult(code: string, name: string, studentCode: string): Promise<void> {
   await call<{ ok: true }>({ action: 'submit', code: normalizeCode(code), name, studentCode })
 }
-
-export const listClass = (code: string, key: string) =>
-  call<ClassList>({ action: 'list', code: normalizeCode(code), key })
 
 /** Classes this teacher keeps on this device. */
 export function readClasses(): ClassRecord[] {
